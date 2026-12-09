@@ -1,8 +1,8 @@
 /**
- * TEST.JS - SmartNav Quality & Architecture Validator (Awwwards Grade)
- * Validates DOM IDs, 5 Fullpage Scenes, Luminous Warm Palette Tokens,
- * Contextual GSAP Transitions, 3D/2D Controllers, and Standalone Build.
- * Zero external dependencies. Can be run with: node test.js (or agy-node test.js)
+ * TEST.JS - SmartNav Quality & Architecture Validator
+ * Validates DOM IDs, Continuous Single-Page Flow, Sidebar Navigation,
+ * Interactive Intro/Outro Eye Portal, Fixed-Size Simulator Feedback Card,
+ * Zero Blur Regressions, and Standalone Build.
  */
 
 const fs = typeof require !== 'undefined' ? require('fs') : null;
@@ -30,10 +30,9 @@ function assert(condition, name, err = '') {
   }
 }
 
-console.log(`\n${colors.cyan}${colors.bold}=== [SMARTNAV ADVANCED QUALITY AUDIT & TEST SUITE] ===${colors.reset}\n`);
+console.log(`\n${colors.cyan}${colors.bold}=== [SMARTNAV QUALITY AUDIT & TEST SUITE] ===${colors.reset}\n`);
 
 if (fs && path) {
-  // 1. File Architecture Verification
   console.log(`${colors.yellow}>> 1. Verifying Required File Architecture${colors.reset}`);
   const requiredFiles = [
     'index.html',
@@ -50,8 +49,7 @@ if (fs && path) {
     assert(fs.existsSync(full), `File exists: ${f}`);
   });
 
-  // 2. Index.html Semantic Scenes & New UI Controls
-  console.log(`\n${colors.yellow}>> 2. Verifying 5 Fullpage Scenes & UI Controls in index.html${colors.reset}`);
+  console.log(`\n${colors.yellow}>> 2. Verifying Continuous Single-Page Structure & Sidebar in index.html${colors.reset}`);
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 
   const requiredScenes = [
@@ -63,49 +61,48 @@ if (fs && path) {
   ];
 
   requiredScenes.forEach(sceneId => {
-    assert(html.includes(`id="${sceneId}"`), `Scene element found: #${sceneId}`);
+    assert(html.includes(`id="${sceneId}"`), `Section found: #${sceneId}`);
   });
 
-  assert(html.includes('class="lateral-capsule"'), 'Floating Lateral Navigation Capsule is present');
-  assert(html.includes('nav-eye-item') && html.includes('nav-eye-svg'), 'Lateral indicator features interactive SVG Eyes with open/close animation');
-  assert(html.includes('eye-num-text'), 'Eye pupil numbers (01 to 05) are present');
-  assert(html.includes('id="intro-eye-curtain"'), 'Fullscreen Opening Eye Intro overlay (A24 / Content Architecture grade) is present');
-  assert(html.includes('intro-grand-eye-svg') && html.includes('intro-lash-flyer'), 'Intro grand eye with flying eyelashes is present');
-  assert(!html.includes('class="advance-fab"'), 'Advance FAB (counter and bottom-right arrow) has been removed as requested');
-  assert(html.includes('scene-social-dock'), 'Dedicated Social Dock is present in the final slide');
-  assert(html.includes('Instagram') && html.includes('X (Twitter)') && html.includes('GitHub'), 'Social icon links (Instagram, X, GitHub) are present');
+  assert(html.includes('id="smart-sidebar"'), 'Fixed Sidebar navigation is present');
+  assert(html.includes('id="sidebar-logo-btn"') && html.includes('brand-isotipo'), 'SmartNav "S" logo button is at top of Sidebar');
+  assert(html.includes('id="mobile-topbar"') && html.includes('id="mobile-nav-drawer"'), 'Responsive mobile topbar and drawer are present');
+  assert(html.includes('id="intro-eye-curtain"') && html.includes('id="intro-eye-gaze"'), 'Interactive cursor-tracking central eye portal is present');
+  assert(html.includes('id="outro-sentinel"'), 'Scroll-end outro sentinel is present');
+  assert(html.includes('id="ambient-eyes-bg"'), 'Subtle organic vector eyes background layer is present');
+  assert(html.includes('id="sim-feedback-box"') && html.includes('id="sim-distance-slider"'), 'Fixed-size haptic feedback card and distance slider are present');
+  assert(html.includes('scene-social-dock'), 'Social Dock is present in final section');
   assert(html.includes('target="_blank"') && html.includes('rel="noopener noreferrer"'), 'External links are secured');
 
-  // 3. CSS Navy Blue & Beige Luxury Palette
-  console.log(`\n${colors.yellow}>> 3. Verifying Navy Blue & Beige Luxury Palette in styles.css${colors.reset}`);
+  console.log(`\n${colors.yellow}>> 3. Verifying CSS Palette, 100dvh, Fixed Feedback Card & Zero Blur Bugs${colors.reset}`);
   const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
 
   assert(css.includes('#212842'), 'Navy Blue (#212842) defined in CSS');
   assert(css.includes('#E6D7C4'), 'Warm Beige (#E6D7C4) defined in CSS');
-  assert(css.includes('--color-navy'), 'Navy Blue token (--color-navy) configured');
-  assert(css.includes('--color-beige'), 'Beige token (--color-beige) configured');
-  assert(css.includes('.intro-eye-curtain'), 'Fullscreen Eye Intro curtain styles defined');
-  assert(css.includes('.nav-eye-btn'), 'Interactive Eye Navigation button styles defined');
-  assert(css.includes('.scene-social-dock'), 'Scene 5 Social Dock styles defined');
+  assert(css.includes('100dvh'), 'Fluid 100dvh viewport sizing configured');
+  assert(css.includes('clamp('), 'Fluid clamp() typography and spacing configured');
+  assert(!/filter\s*:\s*blur\(/i.test(css) && !/backdrop-filter\s*:\s*blur\(/i.test(css), 'Zero blur() / backdrop-filter blur bugs in CSS');
+  assert(css.includes('.sim-feedback-card') && css.includes('min-height: 158px') && css.includes('max-height: 158px'), 'Simulator feedback card has strictly fixed immutable height');
+  assert(css.includes('.smart-sidebar'), 'Fixed sidebar styles defined');
 
-  // 4. Main.js Controllers & Engine
-  console.log(`\n${colors.yellow}>> 4. Verifying Interactive Engines in main.js${colors.reset}`);
+  console.log(`\n${colors.yellow}>> 4. Verifying Interactive Engines & Zero Blur in main.js${colors.reset}`);
   const js = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
 
-  assert(js.includes('initEyeIntroAnimation'), 'Fullscreen Opening Eye Intro animation implemented');
-  assert(js.includes('initContextualDeck'), 'Contextual Deck transition controller implemented');
-  assert(js.includes('goToSlide'), 'Fullpage slide navigation with contextual transitions implemented');
-  assert(js.includes('initThreeJsViewer'), 'Three.js 3D glasses viewer implemented');
-  assert(js.includes('initSimulator2D'), 'Canvas 2D "Tocar vs. Anticipar" simulator implemented');
+  assert(js.includes('initAmbientEyesPattern'), 'Organic background eyes animation implemented');
+  assert(js.includes('initEyePortalController'), 'Interactive Intro/Outro eye portal implemented');
+  assert(js.includes('initContinuousScrollAndSidebar'), 'Continuous scroll choreography & sidebar sync implemented');
+  assert(js.includes('initThreeJsViewer') && js.includes('touchstart'), 'Three.js 3D glasses viewer with touch support implemented');
+  assert(js.includes('initSimulator2D') && js.includes('updateFeedbackCard'), 'Canvas 2D simulator with fluid feedback card implemented');
   assert(js.includes('initVisionTabs'), 'Vision 2.0 interactive tab selector implemented');
+  assert(!/blur\(/i.test(js), 'Zero filter: blur() in JS animations');
 
-  // 5. Standalone Build Integrity
-  console.log(`\n${colors.yellow}>> 5. Verifying Standalone file:/// Compatibility in test/smartnav_standalone.html${colors.reset}`);
+  console.log(`\n${colors.yellow}>> 5. Verifying Standalone Build Integrity in test/smartnav_standalone.html${colors.reset}`);
   const standalone = fs.readFileSync(path.join(__dirname, 'test', 'smartnav_standalone.html'), 'utf8');
 
   assert(standalone.length > 50000, `Standalone file size is complete (${Math.round(standalone.length / 1024)} KB)`);
   assert(standalone.includes('<style>') && standalone.includes('</style>'), 'Embedded styles block present');
   assert(standalone.includes('<script>') && standalone.includes('</script>'), 'Embedded script block present');
+  assert(standalone.includes('id="smart-sidebar"') && standalone.includes('id="sim-feedback-box"'), 'Standalone bundle is synced with latest HTML');
 }
 
 console.log(`\n${colors.cyan}------------------------------------------------${colors.reset}`);

@@ -1,723 +1,599 @@
 /**
  * SMARTNAV // MAIN.JS
- * High-Impact Interactive Controller (Awwwards Grade)
- * Navy Blue & Warm Beige Luxury Color Palette
- * 0. Cinematic Fullscreen Opening Eye Intro (A24 / Content Architecture Grade)
- * 1. Contextual & Unique Transitions per Slide (GSAP Powered)
- * 2. Three.js Procedural 3D Glasses Viewer (Navy Blue & Beige Titanium)
- * 3. Canvas 2D Simulator: Navy Blue Walker + Beige Obstacle
- * 4. Vision 2.0 Tab Transitions & Micro-Interactions
+ * High-Performance Interactive Controller (60/144 FPS)
+ * - Continuous Single-Page Scroll Choreography (Zero Blur Bugs)
+ * - Interactive Cursor-Tracking Open Eye Intro -> Fluid Iris Zoom
+ * - Scroll-End Reverse Contraction -> Closed Resting Eye -> Reopen on Click/Space
+ * - Subtle Organic Vector Eyes Background Pattern
+ * - Stylized Fixed Sidebar & Responsive Mobile Drawer
+ * - Three.js Procedural 3D Glasses Viewer (Mouse & Touch)
+ * - Canvas 2D Simulator with Fixed-Size Fluid Haptic Feedback Card
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  initEyeIntroAnimation();
-  initContextualDeck();
+  initAmbientEyesPattern();
+  initEyePortalController();
+  initContinuousScrollAndSidebar();
   initThreeJsViewer();
   initSimulator2D();
   initVisionTabs();
+  initTelemetryLiveTicker();
 });
 
 /* ==========================================================================
-   0. INTRO CINEMATOGRÁFICA EN PANTALLA COMPLETA: GRAN OJO & PESTAÑAS VOLADORAS
-   Inspirado en A24 (Ravi Klaassens) y Content Architecture
+   0. PATRÓN SUTIL DE OJOS VECTORIALES ORGÁNICOS EN FONDO LISO
    ========================================================================== */
-function initEyeIntroAnimation() {
-  const introCurtain = document.getElementById('intro-eye-curtain');
-  if (!introCurtain) return;
+function initAmbientEyesPattern() {
+  const container = document.getElementById('ambient-eyes-bg');
+  if (!container) return;
 
+  const eyeCount = 12;
+  const fragment = document.createDocumentFragment();
+  const eyes = [];
+
+  for (let i = 0; i < eyeCount; i++) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 120 72');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('class', 'bg-vector-eye');
+
+    svg.innerHTML = `
+      <path class="bg-eye-contour-open" d="M 10 36 C 34 10 86 10 110 36 C 86 62 34 62 10 36 Z"
+            stroke="#D5C4AD" stroke-width="1.8" fill="rgba(230, 215, 196, 0.14)" stroke-linejoin="round"/>
+      <g class="bg-eye-iris-group">
+        <circle cx="60" cy="36" r="15" stroke="#D5C4AD" stroke-width="1.5" fill="rgba(230, 215, 196, 0.28)"/>
+        <circle cx="60" cy="36" r="6.5" fill="#D5C4AD"/>
+      </g>
+      <path class="bg-eye-slit" d="M 12 36 C 36 46 84 46 108 36"
+            stroke="#D5C4AD" stroke-width="2" stroke-linecap="round"/>
+    `;
+
+    fragment.appendChild(svg);
+    eyes.push(svg);
+  }
+
+  container.appendChild(fragment);
+
+  // Apertura y cierre orgánico escalonado
+  eyes.forEach((eyeEl, idx) => {
+    const scheduleBlink = (initialDelay) => {
+      const wait = initialDelay ?? (2600 + Math.random() * 5200);
+      setTimeout(() => {
+        eyeEl.classList.add('is-closed');
+        const closedDuration = 420 + Math.random() * 520;
+        setTimeout(() => {
+          eyeEl.classList.remove('is-closed');
+          scheduleBlink();
+        }, closedDuration);
+      }, wait);
+    };
+    scheduleBlink(800 + idx * 450 + Math.random() * 1400);
+  });
+}
+
+/* ==========================================================================
+   1. INTRO & OUTRO INTERACTIVO: OJO CENTRAL (CURSOR TRACKING + IRIS ZOOM + CIERRE)
+   ========================================================================== */
+function initEyePortalController() {
+  const curtain = document.getElementById('intro-eye-curtain');
+  const eyeStage = document.getElementById('intro-eye-stage');
+  const eyeGaze = document.getElementById('intro-eye-gaze');
   const upperLid = document.getElementById('intro-upper-lid');
   const lowerLid = document.getElementById('intro-lower-lid');
-  const grandIris = document.getElementById('intro-iris');
-  const grandPupil = document.getElementById('intro-pupil');
-  const grandPupilCenter = document.getElementById('intro-pupil-center');
   const irisZoomCircle = document.getElementById('intro-iris-zoom-circle');
-  const introStage = document.getElementById('intro-eye-stage');
-  const introContainer = document.querySelector('.intro-container');
+  const introContainer = document.getElementById('intro-container');
   const skipBtn = document.getElementById('intro-skip-btn');
-  const lateralEyes = document.querySelectorAll('.nav-eye-item');
+  const badgeText = document.getElementById('intro-badge-text');
+  const headline = document.getElementById('intro-headline');
+  const sub = document.getElementById('intro-sub');
+  const btnLabel = document.getElementById('intro-btn-label');
+  const pageDeck = document.getElementById('viewport-deck');
 
-  let hasEnded = false;
+  if (!curtain || !eyeStage || !eyeGaze) return;
 
-  function endIntroImmediately() {
-    if (hasEnded) return;
-    hasEnded = true;
-    if (typeof gsap !== 'undefined') {
-      gsap.killTweensOf(['#intro-eye-curtain', '#intro-upper-lid', '#intro-lower-lid', '#intro-iris', '#intro-pupil', '#intro-iris-zoom-circle', '#intro-eye-stage', '.intro-container']);
-      gsap.to(introCurtain, {
-        opacity: 0,
-        duration: 0.45,
-        ease: 'power2.out',
-        onComplete: () => {
-          introCurtain.style.display = 'none';
-          triggerHeroReveal();
-        }
-      });
-      gsap.to(lateralEyes, { opacity: 1, x: 0, scale: 1, duration: 0.4, stagger: 0.05, ease: 'power2.out' });
+  const OPEN_UPPER = 'M 20 170 Q 270 15 520 170 L 520 0 L 20 0 Z';
+  const OPEN_LOWER = 'M 20 170 Q 270 325 520 170 L 520 340 L 20 340 Z';
+  const CLOSED_UPPER = 'M 20 170 Q 270 170 520 170 L 520 0 L 20 0 Z';
+  const CLOSED_LOWER = 'M 20 170 Q 270 170 520 170 L 520 340 L 20 340 Z';
+
+  // States: 'intro-open' | 'entering' | 'active-page' | 'closing' | 'outro-closed'
+  let portalState = 'intro-open';
+  let lastUnlockTime = 0;
+  let outroArmed = false;
+
+  // High-FPS cursor tracking state (delta-time exponential damping)
+  let targetNormX = 0;
+  let targetNormY = 0;
+  let currentX = 0;
+  let currentY = 0;
+  let currentStageRotX = 0;
+  let currentStageRotY = 0;
+  let lastFrameTime = performance.now();
+
+  // Subtle organic micro-blink while eye is open & waiting
+  let blinkTimer = null;
+  function scheduleIdleBlink() {
+    if (blinkTimer) clearTimeout(blinkTimer);
+    blinkTimer = setTimeout(() => {
+      if (portalState !== 'intro-open' || !upperLid || !lowerLid) return;
+      if (typeof gsap !== 'undefined') {
+        const blinkTl = gsap.timeline({ onComplete: scheduleIdleBlink });
+        blinkTl
+          .to(upperLid, { attr: { d: CLOSED_UPPER }, duration: 0.14, ease: 'power2.in' }, 0)
+          .to(lowerLid, { attr: { d: CLOSED_LOWER }, duration: 0.14, ease: 'power2.in' }, 0)
+          .to(upperLid, { attr: { d: OPEN_UPPER }, duration: 0.24, ease: 'power2.out' }, 0.16)
+          .to(lowerLid, { attr: { d: OPEN_LOWER }, duration: 0.24, ease: 'power2.out' }, 0.16);
+      } else {
+        scheduleIdleBlink();
+      }
+    }, 3400 + Math.random() * 2800);
+  }
+  scheduleIdleBlink();
+
+  // Mouse & Touch tracking on intro curtain
+  function updateTargetFromPointer(clientX, clientY) {
+    if (portalState !== 'intro-open') return;
+    const vw = window.innerWidth || 1;
+    const vh = window.innerHeight || 1;
+    targetNormX = Math.max(-1, Math.min(1, ((clientX / vw) - 0.5) * 2));
+    targetNormY = Math.max(-1, Math.min(1, ((clientY / vh) - 0.5) * 2));
+  }
+
+  window.addEventListener('mousemove', (e) => {
+    updateTargetFromPointer(e.clientX, e.clientY);
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (e) => {
+    if (portalState === 'intro-open' && e.touches.length > 0) {
+      updateTargetFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+
+  function animateGaze(now) {
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+
+    if (portalState === 'intro-open') {
+      const damping = 1 - Math.exp(-10 * dt);
+      const goalX = targetNormX * 19;
+      const goalY = targetNormY * 11;
+      currentX += (goalX - currentX) * damping;
+      currentY += (goalY - currentY) * damping;
+
+      const goalStageX = targetNormX * 6;
+      const goalStageY = targetNormY * 4;
+      currentStageRotX += (goalStageX - currentStageRotX) * damping;
+      currentStageRotY += (goalStageY - currentStageRotY) * damping;
+
+      eyeGaze.style.transform = `translate3d(${currentX.toFixed(2)}px, ${currentY.toFixed(2)}px, 0)`;
+      eyeStage.style.transform = `translate3d(${currentStageRotX.toFixed(2)}px, ${currentStageRotY.toFixed(2)}px, 0)`;
+    }
+    requestAnimationFrame(animateGaze);
+  }
+  requestAnimationFrame(animateGaze);
+
+  // Set intro texts cleanly depending on mode
+  function setCurtainCopy(mode) {
+    if (mode === 'intro') {
+      if (badgeText) badgeText.textContent = 'SMARTNAV · SENSORY ANTICIPATION';
+      if (headline) headline.textContent = 'La visión comienza con la anticipación.';
+      if (sub) sub.textContent = 'Mueve el cursor · Haz clic en el ojo o presiona Espacio para entrar';
+      if (btnLabel) btnLabel.textContent = 'ENTRAR A SMARTNAV';
     } else {
-      introCurtain.style.display = 'none';
-      triggerHeroReveal();
+      if (badgeText) badgeText.textContent = 'SMARTNAV · CICLO COMPLETADO';
+      if (headline) headline.textContent = 'Visión en reposo.';
+      if (sub) sub.textContent = 'Haz clic en el ojo o presiona Espacio para reabrir la experiencia';
+      if (btnLabel) btnLabel.textContent = 'REABRIR SMARTNAV';
     }
   }
 
+  // Fluid Zoom-Through-Iris Entrance (from intro-open OR outro-closed)
+  function enterThroughIris() {
+    if (portalState !== 'intro-open' && portalState !== 'outro-closed') return;
+    const wasClosed = portalState === 'outro-closed';
+    portalState = 'entering';
+    if (blinkTimer) clearTimeout(blinkTimer);
+
+    // Ensure scroll is at top before revealing Hero
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    outroArmed = false;
+
+    const completeEntry = () => {
+      portalState = 'active-page';
+      lastUnlockTime = performance.now();
+      document.body.classList.remove('intro-locked');
+      curtain.classList.add('is-hidden');
+      if (pageDeck) {
+        pageDeck.style.transform = '';
+        pageDeck.style.opacity = '';
+      }
+      triggerHeroReveal();
+    };
+
+    if (typeof gsap === 'undefined') {
+      completeEntry();
+      return;
+    }
+
+    gsap.killTweensOf([curtain, eyeStage, eyeGaze, upperLid, lowerLid, irisZoomCircle, introContainer, pageDeck]);
+
+    // Calculate exact scale needed to cover entire viewport diagonally
+    const maxDim = Math.hypot(window.innerWidth, window.innerHeight);
+    const targetScale = Math.ceil((maxDim / 24) * 1.3);
+
+    const tl = gsap.timeline({ onComplete: completeEntry });
+    const zoomStart = wasClosed ? 0.45 : 0.05;
+
+    if (wasClosed) {
+      setCurtainCopy('intro');
+      tl.to(upperLid, { attr: { d: OPEN_UPPER }, duration: 0.45, ease: 'power3.out' }, 0)
+        .to(lowerLid, { attr: { d: OPEN_LOWER }, duration: 0.45, ease: 'power3.out' }, 0);
+    }
+
+    // Recenter gaze & stage before diving through pupil
+    tl.to(eyeGaze, { x: 0, y: 0, duration: 0.28, ease: 'power2.out' }, zoomStart)
+      .to(eyeStage, {
+        x: 0,
+        y: 0,
+        scale: 3.8,
+        opacity: 0.15,
+        transformOrigin: '50% 50%',
+        duration: 0.85,
+        ease: 'power3.in'
+      }, zoomStart + 0.04)
+      .fromTo(irisZoomCircle,
+        { scale: 0, opacity: 1 },
+        { scale: targetScale, opacity: 1, duration: 0.92, ease: 'power4.inOut' },
+        zoomStart + 0.04
+      )
+      .to(introContainer, {
+        opacity: 0,
+        duration: 0.45,
+        ease: 'power2.out'
+      }, zoomStart + 0.18)
+      .to(curtain, {
+        opacity: 0,
+        duration: 0.35,
+        ease: 'power2.out'
+      }, zoomStart + 0.72);
+  }
+
+  // Reverse Contraction at Bottom of Page -> Eye Closes and Rests
+  function triggerOutroClose() {
+    if (portalState !== 'active-page') return;
+    portalState = 'closing';
+    document.body.classList.add('intro-locked');
+
+    setCurtainCopy('outro');
+    curtain.classList.remove('is-hidden');
+
+    const finishClose = () => {
+      portalState = 'outro-closed';
+    };
+
+    if (typeof gsap === 'undefined') {
+      curtain.style.opacity = '1';
+      if (upperLid) upperLid.setAttribute('d', CLOSED_UPPER);
+      if (lowerLid) lowerLid.setAttribute('d', CLOSED_LOWER);
+      finishClose();
+      return;
+    }
+
+    gsap.killTweensOf([curtain, eyeStage, eyeGaze, upperLid, lowerLid, irisZoomCircle, introContainer, pageDeck]);
+
+    const maxDim = Math.hypot(window.innerWidth, window.innerHeight);
+    const startScale = Math.ceil((maxDim / 24) * 1.3);
+
+    // Prepare open eye zoomed-in ready to contract back into view
+    gsap.set(curtain, { opacity: 1 });
+    gsap.set(introContainer, { opacity: 1 });
+    gsap.set(eyeGaze, { x: 0, y: 0 });
+    gsap.set(upperLid, { attr: { d: OPEN_UPPER } });
+    gsap.set(lowerLid, { attr: { d: OPEN_LOWER } });
+    gsap.set(eyeStage, { scale: 3.6, opacity: 0.15, x: 0, y: 0 });
+    gsap.set(irisZoomCircle, { scale: startScale, opacity: 1 });
+
+    const tl = gsap.timeline({ onComplete: finishClose });
+
+    tl.to(pageDeck, {
+      scale: 0.92,
+      opacity: 0.2,
+      duration: 0.55,
+      ease: 'power3.in'
+    }, 0)
+      .to(irisZoomCircle, {
+        scale: 0,
+        duration: 0.85,
+        ease: 'power3.inOut'
+      }, 0.05)
+      .to(eyeStage, {
+        scale: 1,
+        opacity: 1,
+        duration: 0.85,
+        ease: 'power3.out'
+      }, 0.1)
+      // Cierre completo del ojo central para quedar en reposo
+      .to(upperLid, {
+        attr: { d: CLOSED_UPPER },
+        duration: 0.65,
+        ease: 'power3.inOut'
+      }, 0.72)
+      .to(lowerLid, {
+        attr: { d: CLOSED_LOWER },
+        duration: 0.65,
+        ease: 'power3.inOut'
+      }, 0.72);
+  }
+
+  // Click / Tap / Keyboard interactions on curtain
   if (skipBtn) {
     skipBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      endIntroImmediately();
+      enterThroughIris();
     });
   }
 
+  curtain.addEventListener('click', () => {
+    enterThroughIris();
+  });
+
+  eyeStage.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();
+      enterThroughIris();
+    }
+  });
+
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !hasEnded) {
-      endIntroImmediately();
-    }
-  });
-
-  introCurtain.addEventListener('click', (e) => {
-    if (e.target !== skipBtn && !skipBtn?.contains(e.target)) {
-      endIntroImmediately();
-    }
-  });
-
-  if (typeof gsap === 'undefined') {
-    setTimeout(endIntroImmediately, 1200);
-    return;
-  }
-
-  // Posicionar ojos laterales inicialmente para aparición limpia y sin duplicaciones
-  gsap.set(lateralEyes, { opacity: 0, x: -20, scale: 0.9 });
-
-  const introTimeline = gsap.timeline({
-    defaults: { ease: 'power3.out' },
-    onComplete: () => {
-      if (!hasEnded) {
-        hasEnded = true;
-        introCurtain.style.display = 'none';
-        triggerHeroReveal();
+    if (portalState === 'intro-open' || portalState === 'outro-closed') {
+      if (e.code === 'Space' || e.key === ' ' || e.key === 'Escape') {
+        e.preventDefault();
+        enterThroughIris();
       }
     }
   });
 
-  // 1. Apertura Cinemática de Párpados
-  introTimeline
-    .to(upperLid, {
-      attr: { d: 'M 20 170 Q 270 20 520 170 L 520 0 L 20 0 Z' },
-      duration: 1.0,
-      ease: 'power3.inOut'
-    }, 0.2)
-    .to(lowerLid, {
-      attr: { d: 'M 20 170 Q 270 320 520 170 L 520 340 L 20 340 Z' },
-      duration: 1.0,
-      ease: 'power3.inOut'
-    }, 0.2)
-    // 2. Pupila e Iris: Enfoque Sensorial Dinámico
-    .fromTo([grandIris, grandPupil], 
-      { scale: 0.88, transformOrigin: '270px 170px' },
-      { scale: 1.08, transformOrigin: '270px 170px', duration: 0.7, ease: 'back.out(1.4)' },
-      0.35
-    )
-    .fromTo(grandPupilCenter, 
-      { opacity: 0, scale: 0 }, 
-      { opacity: 1, scale: 1.3, duration: 0.6, ease: 'power2.out' }, 
-      0.5
-    )
-    // 3. TRANSICIÓN CINEMÁTICA: ZOOM TIPO "IRIS DE OJO" CREMA (#FAF7F2)
-    // El iris se expande exponencialmente desde el centro exacto cubriendo la pantalla con #FAF7F2
-    .to(irisZoomCircle, {
-      scale: 130,
-      duration: 1.15,
-      ease: 'power4.inOut'
-    }, 0.95)
-    .to(introStage, {
-      scale: 3.2,
-      opacity: 0.15,
-      transformOrigin: '270px 170px',
-      duration: 0.95,
-      ease: 'power3.in'
-    }, 0.95)
-    .to(introContainer, {
-      opacity: 0,
-      duration: 0.6,
-      ease: 'power2.out'
-    }, 1.1)
-    .to(introCurtain, {
-      opacity: 0,
-      duration: 0.35,
-      ease: 'power2.out'
-    }, 1.8)
-    // 4. Entrada suave y elegante de la guía lateral sin duplicados
-    .to(lateralEyes, {
-      opacity: 1,
-      x: 0,
-      scale: 1,
-      duration: 0.6,
-      stagger: 0.08,
-      ease: 'back.out(1.4)'
-    }, 1.7);
+  // Scroll-end detector for Outro Contraction
+  let scrollCheckPending = false;
+  window.addEventListener('scroll', () => {
+    if (portalState !== 'active-page') return;
+    if (performance.now() - lastUnlockTime < 900) return;
+
+    if (!scrollCheckPending) {
+      scrollCheckPending = true;
+      requestAnimationFrame(() => {
+        scrollCheckPending = false;
+        if (portalState !== 'active-page') return;
+
+        const scrollY = window.scrollY || window.pageYOffset;
+        const viewportH = window.innerHeight;
+        const docH = document.documentElement.scrollHeight;
+        const maxScroll = Math.max(1, docH - viewportH);
+        const progress = scrollY / maxScroll;
+
+        if (progress > 0.72) {
+          outroArmed = true;
+        }
+
+        // Trigger when user reaches the very bottom of the entire document
+        if (outroArmed && (scrollY + viewportH >= docH - 6)) {
+          triggerOutroClose();
+        }
+      });
+    }
+  }, { passive: true });
 }
 
 function triggerHeroReveal() {
   const hero = document.getElementById('scene-hero');
-  if (!hero || typeof gsap === 'undefined') return;
-  gsap.fromTo(hero.querySelectorAll('.kicker-pill, .heading-display, .lead-editorial, .hero-actions, .stat-item, .hero-telemetry-widget'), 
-    { opacity: 0, y: 35 },
-    { opacity: 1, y: 0, stagger: 0.08, duration: 1.0, ease: 'power3.out' }
-  );
-  initTelemetryLiveTicker();
+  if (!hero) return;
+  hero.classList.add('scene-in-view');
+
+  if (typeof gsap !== 'undefined') {
+    const items = hero.querySelectorAll('.reveal-item');
+    gsap.fromTo(items,
+      { opacity: 0, y: 28 },
+      { opacity: 1, y: 0, stagger: 0.07, duration: 0.85, ease: 'power3.out', clearProps: 'transform' }
+    );
+  }
 }
 
-/**
- * Micro-animación de telemetría en tiempo real para Diapositiva 1 (Hero)
- */
+/* ==========================================================================
+   2. TELEMETRÍA EN VIVO (HERO)
+   ========================================================================== */
 let telemetryInterval = null;
 function initTelemetryLiveTicker() {
   if (telemetryInterval) clearInterval(telemetryInterval);
   const latVal = document.getElementById('telemetry-lat-val');
   const sparkBars = document.querySelectorAll('#telemetry-sparkline .spark-bar');
+  const echoPill = document.getElementById('radar-live-echo-pill');
 
   if (!latVal) return;
 
   const latencies = ['3.4 ms', '3.2 ms', '3.6 ms', '3.3 ms', '3.7 ms', '3.1 ms', '3.5 ms'];
+  const echoMessages = [
+    'ECO ACTIVO · 2 OBJETOS',
+    'BARRIDO 120° · SINCRONIZADO',
+    'PULSO L/R · CALIBRADO'
+  ];
   let idx = 0;
 
   telemetryInterval = setInterval(() => {
     idx = (idx + 1) % latencies.length;
     latVal.textContent = latencies[idx];
 
+    if (echoPill && idx % 2 === 0) {
+      echoPill.textContent = echoMessages[(idx / 2) % echoMessages.length];
+    }
+
     if (sparkBars.length > 0) {
       sparkBars.forEach(bar => {
-        const h = Math.floor(Math.random() * 45 + 40);
+        const h = Math.floor(Math.random() * 44 + 42);
         bar.style.height = `${h}%`;
         bar.classList.remove('active');
       });
       const activeBar = sparkBars[Math.floor(Math.random() * sparkBars.length)];
       if (activeBar) activeBar.classList.add('active');
     }
-  }, 1600);
+  }, 1500);
 }
 
 /* ==========================================================================
-   1. CONTEXTUAL SLIDE TRANSITION MANAGER
+   3. SCROLL CONTINUO, SIDEBAR FIJA, MENÚ MÓVIL Y COREOGRAFÍA DE SECCIONES
    ========================================================================== */
-let currentSlideIndex = 0;
-let isTransitioning = false;
+function initContinuousScrollAndSidebar() {
+  const scenes = Array.from(document.querySelectorAll('.slide-scene'));
+  const sidebarItems = Array.from(document.querySelectorAll('.sidebar-nav-item'));
+  const mobileLinks = Array.from(document.querySelectorAll('.mobile-nav-link'));
+  const sidebarLogoBtn = document.getElementById('sidebar-logo-btn');
+  const mobileLogoBtn = document.getElementById('mobile-logo-btn');
+  const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+  const mobileDrawer = document.getElementById('mobile-nav-drawer');
+  const mobileActiveLabel = document.getElementById('mobile-active-label');
+  const progressFill = document.getElementById('sidebar-progress-fill');
+  const progressPct = document.getElementById('sidebar-progress-pct');
 
-function initContextualDeck() {
-  const scenes = document.querySelectorAll('.slide-scene');
-  const navEyes = document.querySelectorAll('.nav-eye-item, .nav-dot-item');
-  const advanceBtn = document.getElementById('advance-btn');
-  const progressFill = document.getElementById('progress-ring-fill');
-  const advanceCounter = document.getElementById('advance-counter');
-  const advanceIcon = document.getElementById('advance-icon');
-
-  if (scenes.length === 0) return;
-
-  const totalScenes = scenes.length;
-  const circumference = 2 * Math.PI * 26; // r = 26 in SVG
-
-  if (progressFill) {
-    progressFill.style.strokeDasharray = `${circumference}`;
-    progressFill.style.strokeDashoffset = `${circumference}`;
+  function closeMobileDrawer() {
+    if (mobileDrawer) mobileDrawer.classList.remove('open');
+    if (mobileMenuToggle) mobileMenuToggle.setAttribute('aria-expanded', 'false');
   }
 
-  // Set initial slide active
-  scenes[0].classList.add('active');
-  if (typeof gsap !== 'undefined') {
-    gsap.set(scenes[0], { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)', visibility: 'visible' });
-  }
-
-  // Router to specific contextual transition
-  window.goToSlide = function(targetIndex) {
-    if (isTransitioning || targetIndex === currentSlideIndex || targetIndex < 0 || targetIndex >= totalScenes) {
+  function smoothScrollToTarget(selector) {
+    closeMobileDrawer();
+    if (!selector || selector === '#scene-hero') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    const el = document.querySelector(selector);
+    if (!el) return;
 
-    isTransitioning = true;
-    const fromIndex = currentSlideIndex;
-    const outgoing = scenes[fromIndex];
-    const incoming = scenes[targetIndex];
-    currentSlideIndex = targetIndex;
-
-    // Update UI Eye Indicators
-    navEyes.forEach((item, idx) => {
-      if (idx === targetIndex) item.classList.add('active');
-      else item.classList.remove('active');
-    });
-
-    if (progressFill) {
-      const progress = targetIndex / (totalScenes - 1);
-      progressFill.style.strokeDashoffset = circumference - progress * circumference;
-    }
-
-    if (advanceCounter) {
-      advanceCounter.textContent = `0${targetIndex + 1} / 0${totalScenes}`;
-    }
-
-    if (advanceIcon) {
-      advanceIcon.style.transform = targetIndex === totalScenes - 1 ? 'rotate(180deg)' : 'rotate(0deg)';
-    }
-
-    // DISPATCH UNIQUE CONTEXTUAL TRANSITION
-    if (fromIndex === 0 && targetIndex === 1) {
-      transitionHeroTo3D(outgoing, incoming);
-    } else if (fromIndex === 1 && targetIndex === 2) {
-      transition3DToSimulator(outgoing, incoming);
-    } else if (fromIndex === 2 && targetIndex === 3) {
-      transitionSimulatorToBento(outgoing, incoming);
-    } else if (fromIndex === 3 && targetIndex === 4) {
-      transitionBentoToVision(outgoing, incoming);
-    } else {
-      // General or Reverse Contextual Fallback Transition
-      transitionGeneral(outgoing, incoming, targetIndex > fromIndex ? 1 : -1);
-    }
-  };
-
-  /* ------------------------------------------------------------------------
-     TRANSICIÓN 1: De Diapositiva 1 (Hero) a Diapositiva 2 (Render 3D)
-     Onda de radar expansiva que cubre la pantalla y revela el 3D
-     ------------------------------------------------------------------------ */
-  function transitionHeroTo3D(outgoing, incoming) {
-    const layer = document.getElementById('trans-radar-scan');
-    const disc = document.querySelector('.trans-radar-disc');
-    const wave = document.querySelector('.trans-radar-wave-ring');
-
-    if (!layer || typeof gsap === 'undefined') {
-      transitionGeneral(outgoing, incoming, 1);
-      return;
-    }
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        outgoing.classList.remove('active');
-        incoming.classList.add('active');
-        isTransitioning = false;
-      }
-    });
-
-    tl.set(layer, { visibility: 'visible', opacity: 1 })
-      .set(disc, { scale: 0, opacity: 0.95 })
-      .set(wave, { scale: 0, opacity: 1 })
-      // Onda radar expansiva desde el Hero
-      .to(disc, { scale: 1.6, duration: 0.65, ease: 'power2.inOut' }, 0)
-      .to(wave, { scale: 1.9, opacity: 0, duration: 0.8, ease: 'power2.out' }, 0.05)
-      .to(outgoing, { opacity: 0, scale: 0.94, filter: 'blur(12px)', duration: 0.45, ease: 'power2.in' }, 0)
-      // Cambio en el ápice de la onda
-      .add(() => {
-        outgoing.style.visibility = 'hidden';
-        incoming.style.visibility = 'visible';
-      }, 0.5)
-      // Revelado del modelo 3D y especificaciones
-      .fromTo(incoming, {
-        opacity: 0,
-        scale: 1.06,
-        filter: 'blur(14px)'
-      }, {
-        opacity: 1,
-        scale: 1,
-        filter: 'blur(0px)',
-        duration: 0.65,
-        ease: 'power3.out'
-      }, 0.5)
-      // Disolución suave del radar
-      .to(layer, {
-        opacity: 0,
-        duration: 0.35,
-        ease: 'power1.out',
-        onComplete: () => { layer.style.visibility = 'hidden'; }
-      }, 0.65)
-      .from(incoming.querySelectorAll('.spec-card, .viewer-3d-stage, .kicker-pill, .heading-section, .lead-editorial'), {
-        y: 20,
-        opacity: 0,
-        stagger: 0.06,
-        duration: 0.6,
-        ease: 'power2.out'
-      }, 0.6);
+    const mobileOffset = window.innerWidth <= 960 ? 64 : 0;
+    const top = el.getBoundingClientRect().top + window.scrollY - mobileOffset;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }
 
-  /* ------------------------------------------------------------------------
-     TRANSICIÓN 2: De Diapositiva 2 (Render 3D) a Diapositiva 3 (Simulador)
-     Compresión horizontal en haz de luz y apertura de cortina deslizante
-     ------------------------------------------------------------------------ */
-  function transition3DToSimulator(outgoing, incoming) {
-    const layer = document.getElementById('trans-beam-shutter');
-    const beam = document.querySelector('.trans-light-beam');
-    const curtainL = document.querySelector('.trans-slit-curtain-left');
-    const curtainR = document.querySelector('.trans-slit-curtain-right');
-
-    if (!layer || typeof gsap === 'undefined') {
-      transitionGeneral(outgoing, incoming, 1);
-      return;
-    }
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        outgoing.classList.remove('active');
-        incoming.classList.add('active');
-        isTransitioning = false;
-      }
-    });
-
-    tl.set(layer, { visibility: 'visible', opacity: 1 })
-      .set(beam, { opacity: 0, scaleY: 0, scaleX: 1 })
-      .set(curtainL, { x: 0 })
-      .set(curtainR, { x: 0 })
-      // 1. El 3D se comprime horizontalmente hacia el centro
-      .to(outgoing, {
-        scaleX: 0.02,
-        opacity: 0.5,
-        filter: 'blur(8px)',
-        duration: 0.45,
-        ease: 'power3.in'
-      }, 0)
-      // 2. Aparece el haz de luz vertical brillante en el centro
-      .to(beam, {
-        opacity: 1,
-        scaleY: 1.2,
-        duration: 0.35,
-        ease: 'expo.out'
-      }, 0.35)
-      // 3. Switch de diapositivas detrás del haz
-      .add(() => {
-        outgoing.style.visibility = 'hidden';
-        incoming.style.visibility = 'visible';
-      }, 0.48)
-      // 4. El haz se ensancha y el telón/persiana se abre hacia los costados
-      .to(beam, {
-        scaleX: 60,
-        opacity: 0,
-        duration: 0.45,
-        ease: 'power2.inOut'
-      }, 0.5)
-      .to(curtainL, { x: '-100%', duration: 0.55, ease: 'power3.inOut' }, 0.5)
-      .to(curtainR, { x: '100%', duration: 0.55, ease: 'power3.inOut' }, 0.5)
-      .fromTo(incoming, {
-        opacity: 0,
-        scale: 0.96
-      }, {
-        opacity: 1,
-        scale: 1,
-        duration: 0.6,
-        ease: 'power2.out'
-      }, 0.52)
-      .to(layer, {
-        opacity: 0,
-        duration: 0.2,
-        onComplete: () => { layer.style.visibility = 'hidden'; }
-      }, 0.9);
+  // Logo SmartNav "S" -> Smooth scroll al inicio (#scene-hero)
+  if (sidebarLogoBtn) {
+    sidebarLogoBtn.addEventListener('click', () => smoothScrollToTarget('#scene-hero'));
+  }
+  if (mobileLogoBtn) {
+    mobileLogoBtn.addEventListener('click', () => smoothScrollToTarget('#scene-hero'));
   }
 
-  /* ------------------------------------------------------------------------
-     TRANSICIÓN 3: De Diapositiva 3 (Simulador) a Diapositiva 4 (Bento Grid)
-     El obstáculo amarillo vibra, estalla en partículas y ensambla el Bento Grid
-     ------------------------------------------------------------------------ */
-  function transitionSimulatorToBento(outgoing, incoming) {
-    const burstContainer = document.getElementById('trans-particle-burst');
-    const simCanvas = document.getElementById('canvas-sim-2d');
-
-    if (!burstContainer || typeof gsap === 'undefined') {
-      transitionGeneral(outgoing, incoming, 1);
-      return;
-    }
-
-    // Calcular la posición del obstáculo amarillo en pantalla
-    let originX = window.innerWidth * 0.72;
-    let originY = window.innerHeight * 0.5;
-
-    if (simCanvas) {
-      const rect = simCanvas.getBoundingClientRect();
-      originX = rect.left + 330;
-      originY = rect.top + rect.height / 2;
-    }
-
-    // Crear partículas dinámicas luminosas (Caviar & Cream)
-    burstContainer.innerHTML = '';
-    const particleCount = 32;
-    const particles = [];
-    const luxuryColors = ['#181818', '#DCCFC2', '#A4A09A', '#333333'];
-
-    for (let i = 0; i < particleCount; i++) {
-      const p = document.createElement('div');
-      p.className = 'burst-particle';
-      const size = Math.random() * 12 + 6;
-      p.style.width = `${size}px`;
-      p.style.height = `${size}px`;
-      p.style.left = `${originX}px`;
-      p.style.top = `${originY}px`;
-      const color = luxuryColors[i % luxuryColors.length];
-      p.style.background = color;
-      p.style.boxShadow = `0 0 16px ${color === '#181818' ? 'rgba(24, 24, 24, 0.4)' : 'rgba(220, 207, 194, 0.85)'}`;
-      burstContainer.appendChild(p);
-      particles.push(p);
-    }
-
-    const bentoCards = incoming.querySelectorAll('.bento-card');
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        outgoing.classList.remove('active');
-        incoming.classList.add('active');
-        burstContainer.innerHTML = '';
-        burstContainer.style.visibility = 'hidden';
-        isTransitioning = false;
-      }
+  // Sidebar items
+  sidebarItems.forEach(btn => {
+    btn.addEventListener('click', () => {
+      smoothScrollToTarget(btn.getAttribute('data-target'));
     });
+  });
 
-    tl.set(burstContainer, { visibility: 'visible', opacity: 1 })
-      // 1. El simulador hace flash hacia atrás
-      .to(outgoing, {
-        scale: 0.94,
-        opacity: 0,
-        filter: 'blur(10px)',
-        duration: 0.4,
-        ease: 'power2.in'
-      }, 0)
-      // 2. Las partículas amarillas y terracota explotan hacia las 4 esquinas de la pantalla
-      .to(particles, {
-        x: () => (Math.random() - 0.5) * window.innerWidth * 0.85,
-        y: () => (Math.random() - 0.5) * window.innerHeight * 0.75,
-        scale: () => Math.random() * 2 + 1,
-        duration: 0.55,
-        stagger: 0.01,
-        ease: 'power3.out'
-      }, 0.1)
-      .add(() => {
-        outgoing.style.visibility = 'hidden';
-        incoming.style.visibility = 'visible';
-      }, 0.4)
-      // 3. Las 4 tarjetas del Bento Grid se ordenan y aparecen volando desde las partículas
-      .fromTo(incoming, {
-        opacity: 0
-      }, {
-        opacity: 1,
-        duration: 0.5
-      }, 0.45)
-      .fromTo(bentoCards, {
-        scale: 0.82,
-        y: 40,
-        opacity: 0,
-        filter: 'blur(8px)'
-      }, {
-        scale: 1,
-        y: 0,
-        opacity: 1,
-        filter: 'blur(0px)',
-        stagger: 0.08,
-        duration: 0.65,
-        ease: 'power3.out'
-      }, 0.48)
-      // 4. Las partículas se disuelven suavemente
-      .to(particles, {
-        opacity: 0,
-        scale: 0.2,
-        duration: 0.35,
-        ease: 'power1.out'
-      }, 0.6);
+  // Mobile drawer items
+  mobileLinks.forEach(btn => {
+    btn.addEventListener('click', () => {
+      smoothScrollToTarget(btn.getAttribute('data-target'));
+    });
+  });
+
+  // Hero & internal CTA links
+  document.querySelectorAll('[data-scroll-target]').forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      smoothScrollToTarget(link.getAttribute('data-scroll-target'));
+    });
+  });
+
+  // Mobile Hamburger Toggle
+  if (mobileMenuToggle && mobileDrawer) {
+    mobileMenuToggle.addEventListener('click', () => {
+      const isOpen = mobileDrawer.classList.toggle('open');
+      mobileMenuToggle.setAttribute('aria-expanded', String(isOpen));
+    });
   }
 
-  /* ------------------------------------------------------------------------
-     TRANSICIÓN 4: De Diapositiva 4 (Bento Grid) a Diapositiva 5 (Visión 2.0)
-     Desenfoque progresivo de profundidad y cortina ascendente verde salvia
-     ------------------------------------------------------------------------ */
-  function transitionBentoToVision(outgoing, incoming) {
-    const layer = document.getElementById('trans-sage-curtain');
-    const sheet = document.querySelector('.sage-curtain-sheet');
-    const bentoCards = outgoing.querySelectorAll('.bento-card');
-
-    if (!layer || typeof gsap === 'undefined') {
-      transitionGeneral(outgoing, incoming, 1);
-      return;
+  // Set Active Navigation State
+  function setActiveScene(index) {
+    sidebarItems.forEach((item, i) => item.classList.toggle('active', i === index));
+    mobileLinks.forEach((item, i) => item.classList.toggle('active', i === index));
+    const activeScene = scenes[index];
+    if (mobileActiveLabel && activeScene) {
+      mobileActiveLabel.textContent = activeScene.getAttribute('data-scene-label') || `0${index + 1}`;
     }
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        outgoing.classList.remove('active');
-        incoming.classList.add('active');
-        isTransitioning = false;
-      }
-    });
-
-    tl.set(layer, { visibility: 'visible', opacity: 1 })
-      .set(sheet, { y: '100%' })
-      // 1. Las tarjetas del Bento Grid se deslizan hacia el fondo con desenfoque de profundidad
-      .to(bentoCards, {
-        scale: 0.85,
-        y: -30,
-        opacity: 0,
-        filter: 'blur(14px)',
-        stagger: 0.04,
-        duration: 0.45,
-        ease: 'power2.in'
-      }, 0)
-      .to(outgoing, { opacity: 0, duration: 0.4 }, 0.1)
-      // 2. La cortina verde salvia asciende como un velo luminoso desde abajo
-      .to(sheet, {
-        y: '0%',
-        duration: 0.55,
-        ease: 'power3.inOut'
-      }, 0.15)
-      .add(() => {
-        outgoing.style.visibility = 'hidden';
-        incoming.style.visibility = 'visible';
-      }, 0.5)
-      // 3. La cortina sigue subiendo hacia arriba, revelando Visión 2.0
-      .to(sheet, {
-        y: '-100%',
-        duration: 0.55,
-        ease: 'power3.inOut'
-      }, 0.5)
-      .fromTo(incoming, {
-        opacity: 0,
-        y: 35,
-        filter: 'blur(8px)'
-      }, {
-        opacity: 1,
-        y: 0,
-        filter: 'blur(0px)',
-        duration: 0.6,
-        ease: 'power3.out'
-      }, 0.55)
-      .from(incoming.querySelectorAll('.tab-btn, .vision-display-area'), {
-        y: 20,
-        opacity: 0,
-        stagger: 0.06,
-        duration: 0.5,
-        ease: 'power2.out'
-      }, 0.6)
-      .to(layer, {
-        opacity: 0,
-        duration: 0.2,
-        onComplete: () => { layer.style.visibility = 'hidden'; }
-      }, 0.9);
   }
 
-  /* ------------------------------------------------------------------------
-     TRANSICIÓN GENERAL / INVERSA CONTEXTUAL
-     ------------------------------------------------------------------------ */
-  function transitionGeneral(outgoing, incoming, direction) {
-    if (typeof gsap !== 'undefined') {
-      const tl = gsap.timeline({
-        onComplete: () => {
-          outgoing.classList.remove('active');
-          incoming.classList.add('active');
-          isTransitioning = false;
+  // Choreographed Section Reveals on Scroll (GPU transform + opacity only, ZERO blur)
+  const revealedScenes = new Set(['scene-hero']);
+  if ('IntersectionObserver' in window) {
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const sec = entry.target;
+          sec.classList.add('scene-in-view');
+          if (!revealedScenes.has(sec.id)) {
+            revealedScenes.add(sec.id);
+            if (typeof gsap !== 'undefined') {
+              const items = sec.querySelectorAll('.reveal-item');
+              if (items.length > 0) {
+                gsap.fromTo(items,
+                  { opacity: 0, y: 30, scale: 0.985 },
+                  {
+                    opacity: 1,
+                    y: 0,
+                    scale: 1,
+                    stagger: 0.07,
+                    duration: 0.78,
+                    ease: 'power3.out',
+                    clearProps: 'transform'
+                  }
+                );
+              }
+            }
+          }
         }
       });
+    }, { threshold: 0.16 });
 
-      tl.to(outgoing, {
-        y: direction > 0 ? -40 : 40,
-        scale: 0.94,
-        opacity: 0,
-        filter: 'blur(12px)',
-        duration: 0.4,
-        ease: 'power2.in'
-      }, 0)
-      .add(() => {
-        outgoing.style.visibility = 'hidden';
-        incoming.style.visibility = 'visible';
-      }, 0.38)
-      .fromTo(incoming, {
-        y: direction > 0 ? 40 : -40,
-        scale: 1.05,
-        opacity: 0,
-        filter: 'blur(12px)'
-      }, {
-        y: 0,
-        scale: 1,
-        opacity: 1,
-        filter: 'blur(0px)',
-        duration: 0.55,
-        ease: 'power3.out'
-      }, 0.38);
-    } else {
-      outgoing.classList.remove('active');
-      outgoing.style.visibility = 'hidden';
-      incoming.classList.add('active');
-      incoming.style.visibility = 'visible';
-      incoming.style.opacity = '1';
-      isTransitioning = false;
-    }
+    scenes.forEach(sec => revealObserver.observe(sec));
   }
 
-  // Handle Lateral Eye Navigation Clicks
-  navEyes.forEach((eyeItem, index) => {
-    eyeItem.addEventListener('click', () => {
-      window.goToSlide(index);
-    });
-  });
+  // Scroll Progress + Active Section Sync via rAF
+  let scrollRafPending = false;
+  function updateScrollState() {
+    scrollRafPending = false;
+    const scrollY = window.scrollY || window.pageYOffset;
+    const vh = window.innerHeight || 1;
+    const docH = document.documentElement.scrollHeight;
+    const maxScroll = Math.max(1, docH - vh);
+    const ratio = Math.max(0, Math.min(1, scrollY / maxScroll));
 
-  // Handle Advance Floating Button Click
-  if (advanceBtn) {
-    advanceBtn.addEventListener('click', () => {
-      const nextIndex = (currentSlideIndex + 1) % totalScenes;
-      window.goToSlide(nextIndex);
-    });
-  }
-
-  // Links in Hero
-  document.querySelectorAll('a[href^="#scene-"]').forEach(anchor => {
-    anchor.addEventListener('click', (e) => {
-      e.preventDefault();
-      const href = anchor.getAttribute('href');
-      let targetIdx = 0;
-      if (href === '#scene-hero') targetIdx = 0;
-      else if (href === '#scene-engineering') targetIdx = 1;
-      else if (href === '#scene-simulator') targetIdx = 2;
-      else if (href === '#scene-architecture') targetIdx = 3;
-      else if (href === '#scene-vision') targetIdx = 4;
-      window.goToSlide(targetIdx);
-    });
-  });
-
-  // Mouse Wheel Navigation
-  let wheelCooldown = false;
-  window.addEventListener('wheel', (e) => {
-    if (window.innerWidth <= 860) return;
-    e.preventDefault();
-    if (wheelCooldown || isTransitioning) return;
-    if (Math.abs(e.deltaY) < 25) return;
-
-    wheelCooldown = true;
-    setTimeout(() => { wheelCooldown = false; }, 950);
-
-    if (e.deltaY > 0 && currentSlideIndex < totalScenes - 1) {
-      window.goToSlide(currentSlideIndex + 1);
-    } else if (e.deltaY < 0 && currentSlideIndex > 0) {
-      window.goToSlide(currentSlideIndex - 1);
+    if (progressFill) {
+      progressFill.style.transform = `scaleX(${Math.max(0.04, ratio).toFixed(4)})`;
     }
-  }, { passive: false });
-
-  // Keyboard Navigation
-  window.addEventListener('keydown', (e) => {
-    if (isTransitioning) return;
-    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
-      e.preventDefault();
-      if (currentSlideIndex < totalScenes - 1) window.goToSlide(currentSlideIndex + 1);
-    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-      e.preventDefault();
-      if (currentSlideIndex > 0) window.goToSlide(currentSlideIndex - 1);
+    if (progressPct) {
+      progressPct.textContent = `${Math.round(ratio * 100)}%`;
     }
-  });
 
-  // Touch Swipe
-  let touchStartY = 0;
-  window.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 1) touchStartY = e.touches[0].clientY;
-  }, { passive: true });
-
-  window.addEventListener('touchend', (e) => {
-    if (window.innerWidth <= 860 || isTransitioning) return;
-    const diff = touchStartY - e.changedTouches[0].clientY;
-    if (Math.abs(diff) > 50) {
-      if (diff > 0 && currentSlideIndex < totalScenes - 1) {
-        window.goToSlide(currentSlideIndex + 1);
-      } else if (diff < 0 && currentSlideIndex > 0) {
-        window.goToSlide(currentSlideIndex - 1);
+    // Active section based on viewport center
+    const focusLine = scrollY + vh * 0.42;
+    let activeIdx = 0;
+    scenes.forEach((sec, idx) => {
+      if (focusLine >= sec.offsetTop) {
+        activeIdx = idx;
       }
+    });
+    setActiveScene(activeIdx);
+  }
+
+  window.addEventListener('scroll', () => {
+    if (!scrollRafPending) {
+      scrollRafPending = true;
+      requestAnimationFrame(updateScrollState);
     }
   }, { passive: true });
+  updateScrollState();
 }
 
 /* ==========================================================================
-   2. THREE.JS 3D GLASSES VIEWER (Caviar Black & Soft Beige Titanium)
+   4. THREE.JS 3D GLASSES VIEWER (Mouse + Touch + Hotspot/Card Sync)
    ========================================================================== */
 function initThreeJsViewer() {
   const container = document.getElementById('canvas-3d-glasses');
@@ -729,57 +605,54 @@ function initThreeJsViewer() {
   }
 
   const width = container.clientWidth || 600;
-  const height = container.clientHeight || 500;
+  const height = container.clientHeight || 480;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xE6D7C4); // Beige (#E6D7C4)
+  scene.background = new THREE.Color(0xE6D7C4);
 
   const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
   camera.position.set(0, 0.35, 4.2);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setSize(width, height);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
-  // Warm Luxury Studio Lighting (Navy Blue & Beige)
-  const ambientLight = new THREE.AmbientLight(0xFFFFFF, 1.4);
-  scene.add(ambientLight);
+  // Studio Lighting
+  scene.add(new THREE.AmbientLight(0xFFFFFF, 1.4));
 
   const dirLight1 = new THREE.DirectionalLight(0xF4ECE1, 1.6);
   dirLight1.position.set(4, 5, 4);
   dirLight1.castShadow = true;
   scene.add(dirLight1);
 
-  const dirLight2 = new THREE.DirectionalLight(0xD5C4AD, 0.85); // Bounce Warm Beige
+  const dirLight2 = new THREE.DirectionalLight(0xD5C4AD, 0.85);
   dirLight2.position.set(-4, -2, -2);
   scene.add(dirLight2);
 
-  const dirLight3 = new THREE.DirectionalLight(0x212842, 0.45); // Subtle Navy Blue Rim
+  const dirLight3 = new THREE.DirectionalLight(0x212842, 0.45);
   dirLight3.position.set(2, -3, 3);
   scene.add(dirLight3);
 
-  // Glasses Main Group
   const glassesGroup = new THREE.Group();
   scene.add(glassesGroup);
 
-  // Navy Blue & Beige Luxury Materials
   const frameMaterial = new THREE.MeshStandardMaterial({
-    color: 0x212842, // Navy Blue Titanium
+    color: 0x212842,
     roughness: 0.22,
     metalness: 0.85
   });
 
   const beigeAccentMat = new THREE.MeshStandardMaterial({
-    color: 0xD5C4AD, // Warm Beige Titanium
+    color: 0xD5C4AD,
     roughness: 0.25,
     metalness: 0.92
   });
 
   const lensMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0x161C2E, // Deep Navy tinted luxury lenses
+    color: 0x161C2E,
     transparent: true,
     opacity: 0.46,
     roughness: 0.08,
@@ -829,8 +702,7 @@ function initThreeJsViewer() {
     new THREE.Vector3(0.25, 0.08, 0)
   ]);
   const bridgeGeo = new THREE.TubeGeometry(bridgeCurve, 20, 0.034, 12, false);
-  const bridgeMesh = new THREE.Mesh(bridgeGeo, beigeAccentMat);
-  glassesGroup.add(bridgeMesh);
+  glassesGroup.add(new THREE.Mesh(bridgeGeo, beigeAccentMat));
 
   // Ultrasonic Sensors in Bridge
   const sensorGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.065, 18);
@@ -850,9 +722,7 @@ function initThreeJsViewer() {
     new THREE.Vector3(-1.28, 0.06, -0.6),
     new THREE.Vector3(-1.26, -0.04, -1.5)
   ]);
-  const templeGeoL = new THREE.TubeGeometry(templeCurveL, 24, 0.036, 12, false);
-  const templeL = new THREE.Mesh(templeGeoL, frameMaterial);
-  glassesGroup.add(templeL);
+  glassesGroup.add(new THREE.Mesh(new THREE.TubeGeometry(templeCurveL, 24, 0.036, 12, false), frameMaterial));
 
   const hapticGeo = new THREE.BoxGeometry(0.065, 0.085, 0.24);
   const leftHaptic = new THREE.Mesh(hapticGeo, beigeAccentMat);
@@ -864,22 +734,20 @@ function initThreeJsViewer() {
     new THREE.Vector3(1.28, 0.06, -0.6),
     new THREE.Vector3(1.26, -0.04, -1.5)
   ]);
-  const templeGeoR = new THREE.TubeGeometry(templeCurveR, 24, 0.036, 12, false);
-  const templeR = new THREE.Mesh(templeGeoR, frameMaterial);
-  glassesGroup.add(templeR);
+  glassesGroup.add(new THREE.Mesh(new THREE.TubeGeometry(templeCurveR, 24, 0.036, 12, false), frameMaterial));
 
   const rightHaptic = new THREE.Mesh(hapticGeo, beigeAccentMat);
   rightHaptic.position.set(1.27, 0.02, -0.9);
   glassesGroup.add(rightHaptic);
 
-  // Radiant Echo Radar Waves (Soft Beige & Stone)
+  // Radiant Echo Radar Waves
   const echoWaves = [];
   for (let i = 0; i < 4; i++) {
     const waveGeo = new THREE.RingGeometry(0.12 + i * 0.26, 0.15 + i * 0.26, 36);
     const waveMat = new THREE.MeshBasicMaterial({
-      color: 0xDCCFC2, // Soft Beige
+      color: 0xFAF7F2,
       transparent: true,
-      opacity: 0.8 - i * 0.16,
+      opacity: 0.78 - i * 0.16,
       side: THREE.DoubleSide
     });
     const waveMesh = new THREE.Mesh(waveGeo, waveMat);
@@ -888,29 +756,70 @@ function initThreeJsViewer() {
     echoWaves.push(waveMesh);
   }
 
-  // Mouse Controls
+  // Pointer (Mouse + Touch) Drag Controls
   let isDragging = false;
-  let prevMouseX = 0, prevMouseY = 0;
-  let targetRotX = 0.08, targetRotY = -0.3;
-  let autoRotate = true, echoActive = true;
+  let prevX = 0;
+  let prevY = 0;
+  let targetRotX = 0.08;
+  let targetRotY = -0.3;
+  let autoRotate = true;
+  let echoActive = true;
 
   container.addEventListener('mousedown', (e) => {
     isDragging = true;
-    prevMouseX = e.clientX;
-    prevMouseY = e.clientY;
+    prevX = e.clientX;
+    prevY = e.clientY;
     autoRotate = false;
   });
 
-  window.addEventListener('mouseup', () => isDragging = false);
+  window.addEventListener('mouseup', () => { isDragging = false; });
 
   window.addEventListener('mousemove', (e) => {
     if (!isDragging) return;
-    targetRotY += (e.clientX - prevMouseX) * 0.008;
-    targetRotX += (e.clientY - prevMouseY) * 0.008;
+    targetRotY += (e.clientX - prevX) * 0.008;
+    targetRotX += (e.clientY - prevY) * 0.008;
     targetRotX = Math.max(-0.6, Math.min(0.6, targetRotX));
-    prevMouseX = e.clientX;
-    prevMouseY = e.clientY;
-  });
+    prevX = e.clientX;
+    prevY = e.clientY;
+  }, { passive: true });
+
+  container.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    isDragging = true;
+    prevX = e.touches[0].clientX;
+    prevY = e.touches[0].clientY;
+    autoRotate = false;
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (e) => {
+    if (!isDragging || e.touches.length !== 1) return;
+    const cx = e.touches[0].clientX;
+    const cy = e.touches[0].clientY;
+    targetRotY += (cx - prevX) * 0.01;
+    targetRotX += (cy - prevY) * 0.01;
+    targetRotX = Math.max(-0.6, Math.min(0.6, targetRotX));
+    prevX = cx;
+    prevY = cy;
+  }, { passive: true });
+
+  window.addEventListener('touchend', () => { isDragging = false; }, { passive: true });
+
+  function focusComponent(comp) {
+    autoRotate = false;
+    if (comp === 'sensors') {
+      targetRotX = 0.04;
+      targetRotY = 0;
+    } else if (comp === 'temple-left') {
+      targetRotX = 0.14;
+      targetRotY = -Math.PI / 2 + 0.3;
+    } else if (comp === 'temple-right') {
+      targetRotX = 0.14;
+      targetRotY = Math.PI / 2 - 0.3;
+    } else if (comp === 'frame') {
+      targetRotX = 0.26;
+      targetRotY = 0.45;
+    }
+  }
 
   const btnReset = document.getElementById('btn-3d-reset');
   const btnEcho = document.getElementById('btn-3d-echo');
@@ -918,7 +827,9 @@ function initThreeJsViewer() {
 
   if (btnReset) {
     btnReset.addEventListener('click', () => {
-      autoRotate = true; targetRotX = 0.08; targetRotY = -0.3;
+      autoRotate = true;
+      targetRotX = 0.08;
+      targetRotY = -0.3;
     });
   }
 
@@ -926,115 +837,127 @@ function initThreeJsViewer() {
     btnEcho.addEventListener('click', () => {
       echoActive = !echoActive;
       btnEcho.textContent = echoActive ? 'Ecolocalización ON' : 'Ecolocalización OFF';
-      echoWaves.forEach(w => w.visible = echoActive);
+      echoWaves.forEach(w => { w.visible = echoActive; });
     });
   }
 
   if (btnTemples) {
     btnTemples.addEventListener('click', () => {
-      autoRotate = false; targetRotX = 0.2; targetRotY = Math.PI / 2 - 0.25;
+      autoRotate = false;
+      targetRotX = 0.2;
+      targetRotY = Math.PI / 2 - 0.25;
     });
   }
 
-  // Dynamic Hotspots Interactivity (Aprovechamiento Espacial 3D)
+  // Hotspots & Spec Cards Sync
   const hotspots = document.querySelectorAll('.model-hotspot');
+  const specCards = document.querySelectorAll('.spec-card');
+
   hotspots.forEach(hotspot => {
     const trigger = hotspot.querySelector('.hotspot-trigger');
     const comp = hotspot.getAttribute('data-component');
+    if (!trigger) return;
 
-    if (trigger) {
-      trigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const wasActive = hotspot.classList.contains('active');
-        hotspots.forEach(h => h.classList.remove('active'));
-        if (!wasActive) hotspot.classList.add('active');
-
-        autoRotate = false;
-        if (comp === 'sensors') {
-          targetRotX = 0.04;
-          targetRotY = 0;
-        } else if (comp === 'temple-left') {
-          targetRotX = 0.14;
-          targetRotY = -Math.PI / 2 + 0.3;
-        } else if (comp === 'temple-right') {
-          targetRotX = 0.14;
-          targetRotY = Math.PI / 2 - 0.3;
-        } else if (comp === 'frame') {
-          targetRotX = 0.26;
-          targetRotY = 0.45;
-        }
-      });
-    }
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const wasActive = hotspot.classList.contains('active');
+      hotspots.forEach(h => h.classList.remove('active'));
+      if (!wasActive) hotspot.classList.add('active');
+      focusComponent(comp);
+    });
   });
 
-  // Clicking outside dismisses open hotspot card
+  specCards.forEach(card => {
+    card.addEventListener('click', () => {
+      specCards.forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      const comp = card.getAttribute('data-focus-component');
+      if (comp) {
+        hotspots.forEach(h => {
+          h.classList.toggle('active', h.getAttribute('data-component') === comp);
+        });
+        focusComponent(comp);
+      }
+    });
+  });
+
   container.addEventListener('click', () => {
     hotspots.forEach(h => h.classList.remove('active'));
   });
 
-  // Animation Loop
-  let clock = new THREE.Clock();
-  function animate3D() {
-    requestAnimationFrame(animate3D);
-    const elapsedTime = clock.getElapsedTime();
+  // High-FPS Delta-Time Render Loop
+  let last3DTime = performance.now();
+  let elapsed = 0;
 
-    if (autoRotate) targetRotY += 0.005;
-    glassesGroup.rotation.y += (targetRotY - glassesGroup.rotation.y) * 0.08;
-    glassesGroup.rotation.x += (targetRotX - glassesGroup.rotation.x) * 0.08;
-    glassesGroup.position.y = Math.sin(elapsedTime * 1.5) * 0.04;
+  function animate3D(now) {
+    requestAnimationFrame(animate3D);
+    const dt = Math.min(0.05, (now - last3DTime) / 1000);
+    last3DTime = now;
+    elapsed += dt;
+
+    if (autoRotate) targetRotY += 0.38 * dt;
+    const damp = 1 - Math.exp(-7 * dt);
+    glassesGroup.rotation.y += (targetRotY - glassesGroup.rotation.y) * damp;
+    glassesGroup.rotation.x += (targetRotX - glassesGroup.rotation.x) * damp;
+    glassesGroup.position.y = Math.sin(elapsed * 1.6) * 0.04;
 
     if (echoActive) {
       echoWaves.forEach((wave, idx) => {
-        const phase = (elapsedTime * 2.2 + idx * 0.6) % 2.5;
+        const phase = (elapsed * 2.1 + idx * 0.62) % 2.5;
         wave.scale.set(1 + phase * 0.85, 1 + phase * 0.85, 1);
         wave.position.z = 0.22 + phase * 0.75;
-        wave.material.opacity = Math.max(0, 0.7 - (phase / 2.5) * 0.7);
+        wave.material.opacity = Math.max(0, 0.72 - (phase / 2.5) * 0.72);
       });
     }
 
     renderer.render(scene, camera);
   }
-  animate3D();
+  requestAnimationFrame(animate3D);
 
-  window.addEventListener('resize', () => {
-    if (!container) return;
+  function handle3DResize() {
+    if (!container || container.clientWidth === 0 || container.clientHeight === 0) return;
     camera.aspect = container.clientWidth / container.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(container.clientWidth, container.clientHeight);
-  });
+  }
+  window.addEventListener('resize', handle3DResize);
 }
 
 function renderCanvas3DFallback(container) {
   const canvas = document.createElement('canvas');
   canvas.width = container.clientWidth || 600;
-  canvas.height = container.clientHeight || 500;
+  canvas.height = container.clientHeight || 460;
   container.appendChild(canvas);
   const ctx = canvas.getContext('2d');
   let angle = 0;
+
   function drawFallback() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const cx = canvas.width / 2;
     const cy = canvas.height / 2 + Math.sin(angle) * 8;
-    ctx.strokeStyle = '#181818'; ctx.lineWidth = 4;
+    ctx.strokeStyle = '#212842';
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.roundRect(cx - 160, cy - 40, 120, 80, 18);
-    ctx.roundRect(cx + 40, cy - 40, 120, 80, 18);
+    ctx.roundRect(cx - 150, cy - 38, 110, 76, 18);
+    ctx.roundRect(cx + 40, cy - 38, 110, 76, 18);
     ctx.stroke();
-    ctx.strokeStyle = '#DCCFC2'; ctx.beginPath();
-    ctx.moveTo(cx - 40, cy - 10); ctx.quadraticCurveTo(cx, cy - 30, cx + 40, cy - 10);
+    ctx.strokeStyle = '#C85A32';
+    ctx.beginPath();
+    ctx.moveTo(cx - 40, cy - 10);
+    ctx.quadraticCurveTo(cx, cy - 28, cx + 40, cy - 10);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(220, 207, 194, 0.65)'; ctx.beginPath();
-    ctx.arc(cx, cy, 140 + Math.sin(angle * 2) * 20, -Math.PI / 4, Math.PI / 4);
+    ctx.strokeStyle = 'rgba(33, 40, 66, 0.35)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 130 + Math.sin(angle * 2) * 18, -Math.PI / 4, Math.PI / 4);
     ctx.stroke();
-    angle += 0.02;
+    angle += 0.025;
     requestAnimationFrame(drawFallback);
   }
   drawFallback();
 }
 
 /* ==========================================================================
-   3. SIMULATOR 2D: "TOCAR VS. ANTICIPAR"
-   Usuario en Caviar Black (#181818) + Obstáculo en Soft Beige (#DCCFC2) + Ondas 60fps
+   5. SIMULADOR 2D INTERACTIVO + CUADRO DE RETROALIMENTACIÓN DE TAMAÑO FIJO
    ========================================================================== */
 function initSimulator2D() {
   const canvas = document.getElementById('canvas-sim-2d');
@@ -1043,98 +966,193 @@ function initSimulator2D() {
   const ctx = canvas.getContext('2d');
   const modeCaneBtn = document.getElementById('mode-cane-btn');
   const modeSmartNavBtn = document.getElementById('mode-smartnav-btn');
+  const distanceSlider = document.getElementById('sim-distance-slider');
   const metricDistance = document.getElementById('sim-dist-val');
-  const metricHaptic = document.getElementById('sim-haptic-val');
   const metricReaction = document.getElementById('sim-reaction-val');
 
+  // Fixed-size Feedback Box elements
+  const feedbackBox = document.getElementById('sim-feedback-box');
+  const fbBadge = document.getElementById('sim-fb-badge');
+  const fbTextZone = feedbackBox ? feedbackBox.querySelector('.sim-fb-text-zone') : null;
+  const fbTitle = document.getElementById('sim-haptic-val');
+  const fbDesc = document.getElementById('sim-fb-desc');
+  const templeLeftChip = document.getElementById('sim-temple-left');
+  const templeRightChip = document.getElementById('sim-temple-right');
+  const intensityBars = Array.from(document.querySelectorAll('#sim-intensity-bars .haptic-bar'));
+
   let mode = 'smartnav';
-  let canvasW = canvas.clientWidth, canvasH = canvas.clientHeight;
+  let canvasW = canvas.clientWidth || 560;
+  let canvasH = canvas.clientHeight || 420;
+  const walker = { x: 78, y: canvasH / 2, radius: 18 };
+  const obstacle = { x: 320, y: canvasH / 2 + 28, radius: 24, isDragging: false };
 
   function resizeCanvas() {
-    canvasW = canvas.clientWidth; canvasH = canvas.clientHeight;
-    canvas.width = canvasW * window.devicePixelRatio;
-    canvas.height = canvasH * window.devicePixelRatio;
-    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvasW = canvas.clientWidth || 560;
+    canvasH = canvas.clientHeight || 420;
+    canvas.width = Math.round(canvasW * dpr);
+    canvas.height = Math.round(canvasH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    walker.x = Math.min(82, canvasW * 0.16);
+    walker.y = canvasH / 2;
+    obstacle.x = Math.max(walker.x + 48, Math.min(canvasW - 36, obstacle.x));
+    obstacle.y = Math.max(36, Math.min(canvasH - 36, obstacle.y));
   }
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
 
-  // Entities
-  const walker = { x: 80, y: canvasH / 2, radius: 18 };
-  // Obstáculo en Soft Beige (#DCCFC2) con Borde Caviar (#181818)
-  const obstacle = { x: 330, y: canvasH / 2, radius: 24, isDragging: false };
-
   function getCoords(e) {
     const rect = canvas.getBoundingClientRect();
-    const cx = e.touches ? e.touches[0].clientX : e.clientX;
-    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    const touch = e.touches ? e.touches[0] : (e.changedTouches ? e.changedTouches[0] : null);
+    const cx = touch ? touch.clientX : e.clientX;
+    const cy = touch ? touch.clientY : e.clientY;
     return { x: cx - rect.left, y: cy - rect.top };
   }
 
+  function startDrag(c) {
+    if (Math.hypot(c.x - obstacle.x, c.y - obstacle.y) <= obstacle.radius + 26) {
+      obstacle.isDragging = true;
+      return true;
+    }
+    return false;
+  }
+
+  function moveObstacleTo(c) {
+    obstacle.x = Math.max(walker.x + 45, Math.min(canvasW - 34, c.x));
+    obstacle.y = Math.max(34, Math.min(canvasH - 34, c.y));
+    if (distanceSlider) {
+      const meters = Math.hypot(obstacle.x - walker.x, obstacle.y - walker.y) / 100;
+      distanceSlider.value = Math.max(0.5, Math.min(4.2, meters)).toFixed(1);
+    }
+  }
+
   canvas.addEventListener('mousedown', (e) => {
-    const c = getCoords(e);
-    if (Math.hypot(c.x - obstacle.x, c.y - obstacle.y) < obstacle.radius + 15) obstacle.isDragging = true;
+    startDrag(getCoords(e));
   });
   window.addEventListener('mousemove', (e) => {
     if (!obstacle.isDragging) return;
-    const c = getCoords(e);
-    obstacle.x = Math.max(160, Math.min(canvasW - 40, c.x));
-    obstacle.y = Math.max(40, Math.min(canvasH - 40, c.y));
-  });
-  window.addEventListener('mouseup', () => obstacle.isDragging = false);
+    moveObstacleTo(getCoords(e));
+  }, { passive: true });
+  window.addEventListener('mouseup', () => { obstacle.isDragging = false; });
 
   canvas.addEventListener('touchstart', (e) => {
-    const c = getCoords(e);
-    if (Math.hypot(c.x - obstacle.x, c.y - obstacle.y) < obstacle.radius + 20) obstacle.isDragging = true;
-  });
+    if (startDrag(getCoords(e))) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
   window.addEventListener('touchmove', (e) => {
     if (!obstacle.isDragging) return;
-    const c = getCoords(e);
-    obstacle.x = Math.max(160, Math.min(canvasW - 40, c.x));
-    obstacle.y = Math.max(40, Math.min(canvasH - 40, c.y));
-  });
-  window.addEventListener('touchend', () => obstacle.isDragging = false);
+    e.preventDefault();
+    moveObstacleTo(getCoords(e));
+  }, { passive: false });
+
+  window.addEventListener('touchend', () => { obstacle.isDragging = false; }, { passive: true });
+
+  // Slider bidirectional control
+  if (distanceSlider) {
+    distanceSlider.addEventListener('input', () => {
+      const targetMeters = parseFloat(distanceSlider.value);
+      const targetPx = targetMeters * 100;
+      const dx = obstacle.x - walker.x;
+      const dy = obstacle.y - walker.y;
+      const currentAngle = Math.atan2(dy, Math.max(10, dx));
+      const nextX = walker.x + Math.cos(currentAngle) * targetPx;
+      const nextY = walker.y + Math.sin(currentAngle) * targetPx;
+      obstacle.x = Math.max(walker.x + 45, Math.min(canvasW - 34, nextX));
+      obstacle.y = Math.max(34, Math.min(canvasH - 34, nextY));
+    });
+  }
 
   if (modeCaneBtn && modeSmartNavBtn) {
     modeCaneBtn.addEventListener('click', () => {
       mode = 'cane';
       modeCaneBtn.classList.add('active');
       modeSmartNavBtn.classList.remove('active');
-      metricReaction.textContent = 'Reactivo (Tardío)';
+      if (metricReaction) metricReaction.textContent = 'Reactivo (Tardío)';
     });
+
     modeSmartNavBtn.addEventListener('click', () => {
       mode = 'smartnav';
       modeSmartNavBtn.classList.add('active');
       modeCaneBtn.classList.remove('active');
-      metricReaction.textContent = '<5ms Anticipado';
+      if (metricReaction) metricReaction.textContent = '<5ms Anticipado';
     });
   }
 
+  // Track last rendered feedback state so animations trigger cleanly without thrashing DOM
+  let lastStateKey = '';
+  let swapTimeout = null;
+
+  function updateFeedbackCard({ stateClass, badge, title, desc, leftActive, rightActive, intensityLevel }) {
+    if (!feedbackBox) return;
+
+    const stateKey = `${stateClass}|${title}|${leftActive}|${rightActive}|${intensityLevel}`;
+    if (stateKey === lastStateKey) return;
+
+    const textChanged = !lastStateKey.includes(`|${title}|`);
+    lastStateKey = stateKey;
+
+    feedbackBox.classList.remove('state-idle', 'state-caution', 'state-alert', 'state-collision', 'state-cane-clear');
+    feedbackBox.classList.add(stateClass);
+
+    if (fbBadge) fbBadge.textContent = badge;
+    if (templeLeftChip) templeLeftChip.classList.toggle('active', leftActive);
+    if (templeRightChip) templeRightChip.classList.toggle('active', rightActive);
+
+    intensityBars.forEach((bar, i) => {
+      bar.classList.toggle('lit', i < intensityLevel);
+    });
+
+    if (textChanged && fbTextZone && fbTitle && fbDesc) {
+      fbTextZone.classList.add('is-swapping');
+      if (swapTimeout) clearTimeout(swapTimeout);
+      swapTimeout = setTimeout(() => {
+        fbTitle.textContent = title;
+        fbDesc.textContent = desc;
+        fbTextZone.classList.remove('is-swapping');
+      }, 90);
+    } else if (fbTitle && fbDesc) {
+      fbTitle.textContent = title;
+      fbDesc.textContent = desc;
+    }
+  }
+
+  let lastSimTime = performance.now();
   let simTime = 0;
-  function renderSim() {
-    simTime += 0.03;
+
+  function renderSim(now) {
+    const dt = Math.min(0.05, (now - lastSimTime) / 1000);
+    lastSimTime = now;
+    simTime += dt * 1.8;
+
     ctx.clearRect(0, 0, canvasW, canvasH);
 
     const dx = obstacle.x - walker.x;
     const dy = obstacle.y - walker.y;
     const pixelDistance = Math.hypot(dx, dy);
-    const metersDistance = (pixelDistance / 100).toFixed(1);
+    const metersNum = pixelDistance / 100;
+    const metersStr = metersNum.toFixed(1);
 
-    if (metricDistance) metricDistance.textContent = `${metersDistance} m`;
+    if (metricDistance) metricDistance.textContent = `${metersStr} m`;
 
-    // Grilla arquitectónica en Beige Cálido (#D5C4AD)
+    // Grilla arquitectónica en Beige Cálido
     ctx.strokeStyle = '#D5C4AD';
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 6]);
     for (let x = 40; x < canvasW; x += 60) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvasH); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvasH);
+      ctx.stroke();
     }
     ctx.setLineDash([]);
 
     if (mode === 'cane') {
-      const caneRange = 85;
+      const caneRange = 88;
       const isDetected = pixelDistance <= caneRange + obstacle.radius;
-      const sweepAngle = Math.sin(simTime * 4) * 0.45;
+      const sweepAngle = Math.sin(simTime * 3.8) * 0.45;
       ctx.strokeStyle = '#212842';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -1143,24 +1161,41 @@ function initSimulator2D() {
       ctx.stroke();
 
       if (isDetected) {
-        ctx.fillStyle = 'rgba(213, 196, 173, 0.55)';
+        ctx.fillStyle = 'rgba(180, 35, 24, 0.22)';
         ctx.beginPath();
-        ctx.arc(obstacle.x, obstacle.y, obstacle.radius + 14, 0, Math.PI * 2);
+        ctx.arc(obstacle.x, obstacle.y, obstacle.radius + 16, 0, Math.PI * 2);
         ctx.fill();
-        if (metricHaptic) metricHaptic.textContent = 'Colisión Física (0m)';
+
+        updateFeedbackCard({
+          stateClass: 'state-collision',
+          badge: 'IMPACTO DETECTADO',
+          title: 'Colisión Física (0m)',
+          desc: 'Sin margen de anticipación previa',
+          leftActive: true,
+          rightActive: true,
+          intensityLevel: 5
+        });
       } else {
-        if (metricHaptic) metricHaptic.textContent = 'Sin Detección Aérea';
+        updateFeedbackCard({
+          stateClass: 'state-cane-clear',
+          badge: 'ZONA CIEGA AÉREA',
+          title: 'Sin Detección Previa',
+          desc: 'El bastón no alcanza obstáculos a distancia',
+          leftActive: false,
+          rightActive: false,
+          intensityLevel: 0
+        });
       }
     } else {
-      const maxRange = 320;
+      const maxRange = Math.min(350, canvasW - walker.x - 16);
       const coneAngle = (120 * Math.PI) / 180;
       const angleToObs = Math.atan2(dy, dx);
       const inCone = Math.abs(angleToObs) <= coneAngle / 2 && pixelDistance <= maxRange;
 
-      // Cono Ultrasónico en Warm Beige & Slate
+      // Cono Ultrasónico
       const coneGrad = ctx.createRadialGradient(walker.x, walker.y, 20, walker.x, walker.y, maxRange);
-      coneGrad.addColorStop(0, 'rgba(230, 215, 196, 0.6)');
-      coneGrad.addColorStop(0.7, 'rgba(122, 129, 148, 0.22)');
+      coneGrad.addColorStop(0, 'rgba(200, 90, 50, 0.22)');
+      coneGrad.addColorStop(0.55, 'rgba(230, 215, 196, 0.45)');
       coneGrad.addColorStop(1, 'rgba(230, 215, 196, 0)');
       ctx.fillStyle = coneGrad;
       ctx.beginPath();
@@ -1169,11 +1204,11 @@ function initSimulator2D() {
       ctx.closePath();
       ctx.fill();
 
-      // Ondas acústicas concéntricas limpias en Navy Blue & Slate a 60fps
+      // Ondas acústicas concéntricas a 60/144fps
       for (let r = 40; r < maxRange; r += 50) {
-        const waveOffset = (r + (simTime * 65) % 50);
+        const waveOffset = r + ((simTime * 58) % 50);
         if (waveOffset < maxRange) {
-          ctx.strokeStyle = (r % 100 === 0) ? 'rgba(33, 40, 66, 0.65)' : 'rgba(122, 129, 148, 0.5)';
+          ctx.strokeStyle = (r % 100 === 0) ? 'rgba(33, 40, 66, 0.6)' : 'rgba(122, 129, 148, 0.48)';
           ctx.lineWidth = 1.6;
           ctx.beginPath();
           ctx.arc(walker.x, walker.y, waveOffset, -coneAngle / 2, coneAngle / 2);
@@ -1182,8 +1217,7 @@ function initSimulator2D() {
       }
 
       if (inCone) {
-        // Haz de ecolocalización hacia el obstáculo en Navy Blue
-        ctx.strokeStyle = '#212842';
+        ctx.strokeStyle = metersNum < 1.5 ? '#C85A32' : '#212842';
         ctx.lineWidth = 2.5;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
@@ -1192,39 +1226,54 @@ function initSimulator2D() {
         ctx.stroke();
         ctx.setLineDash([]);
 
-        const direction = dy > 10 ? 'Derecha' : dy < -10 ? 'Izquierda' : 'Centro';
-        const intensity = metersDistance < 1.5 ? 'Alta' : 'Moderada';
-        if (metricHaptic) metricHaptic.textContent = `Patilla ${direction} (${intensity})`;
+        const isLeft = dy < -14;
+        const isRight = dy > 14;
+        const direction = isRight ? 'Derecha' : isLeft ? 'Izquierda' : 'Bilateral';
+        const isCritical = metersNum < 1.5;
+        const intensityLevel = metersNum < 1.0 ? 5 : metersNum < 1.6 ? 4 : metersNum < 2.5 ? 3 : 2;
 
-        // Resplandor del obstáculo
-        ctx.fillStyle = 'rgba(213, 196, 173, 0.6)';
+        updateFeedbackCard({
+          stateClass: isCritical ? 'state-alert' : 'state-caution',
+          badge: isCritical ? 'PROXIMIDAD CRÍTICA' : 'ANTICIPACIÓN ACTIVA',
+          title: `Patilla ${direction} (${isCritical ? 'Alta' : 'Moderada'})`,
+          desc: isCritical ? `Pulso intenso a ${metersStr} m · Desvío inmediato` : `Pulso táctil rítmico a ${metersStr} m · 170 Hz`,
+          leftActive: isLeft || (!isLeft && !isRight),
+          rightActive: isRight || (!isLeft && !isRight),
+          intensityLevel
+        });
+
+        ctx.fillStyle = isCritical ? 'rgba(200, 90, 50, 0.25)' : 'rgba(213, 196, 173, 0.55)';
         ctx.beginPath();
         ctx.arc(obstacle.x, obstacle.y, obstacle.radius + 14, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        if (metricHaptic) metricHaptic.textContent = 'En Espera (Vía Libre)';
+        updateFeedbackCard({
+          stateClass: 'state-idle',
+          badge: 'PERÍMETRO DESPEJADO',
+          title: 'En Espera (Vía Libre)',
+          desc: 'Sin obstáculos dentro del cono frontal 120°',
+          leftActive: false,
+          rightActive: false,
+          intensityLevel: 1
+        });
       }
     }
 
-    // 1. DIBUJAR OBSTÁCULO: WARM BEIGE (#E6D7C4) CON BORDE NAVY (#212842)
-    // Aura de resplandor exterior
+    // Dibujar Obstáculo
     ctx.fillStyle = 'rgba(213, 196, 173, 0.5)';
     ctx.beginPath();
     ctx.arc(obstacle.x, obstacle.y, obstacle.radius + 8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Núcleo Warm Beige
     ctx.fillStyle = '#E6D7C4';
     ctx.beginPath();
     ctx.arc(obstacle.x, obstacle.y, obstacle.radius, 0, Math.PI * 2);
     ctx.fill();
 
-    // Borde elegante Navy Blue
     ctx.strokeStyle = '#212842';
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // Punto central Navy
     ctx.fillStyle = '#212842';
     ctx.beginPath();
     ctx.arc(obstacle.x, obstacle.y, 5, 0, Math.PI * 2);
@@ -1234,13 +1283,12 @@ function initSimulator2D() {
     ctx.fillStyle = '#212842';
     ctx.fillText('OBSTÁCULO', obstacle.x - 34, obstacle.y + obstacle.radius + 18);
 
-    // 2. DIBUJAR USUARIO: NAVY BLUE (#212842)
+    // Dibujar Usuario
     ctx.fillStyle = '#212842';
     ctx.beginPath();
     ctx.arc(walker.x, walker.y, walker.radius, 0, Math.PI * 2);
     ctx.fill();
 
-    // Detalle de lentes en Beige
     ctx.fillStyle = '#E6D7C4';
     ctx.fillRect(walker.x + walker.radius - 2, walker.y - 8, 6, 16);
 
@@ -1250,11 +1298,11 @@ function initSimulator2D() {
 
     requestAnimationFrame(renderSim);
   }
-  renderSim();
+  requestAnimationFrame(renderSim);
 }
 
 /* ==========================================================================
-   4. VISION 2.0 TAB SELECTOR
+   6. VISION 2.0 TAB SELECTOR
    ========================================================================== */
 function initVisionTabs() {
   const tabBtns = document.querySelectorAll('.tab-btn');
@@ -1271,8 +1319,7 @@ function initVisionTabs() {
       btn.classList.add('active');
       btn.setAttribute('aria-selected', 'true');
       tabPanes.forEach(pane => {
-        if (pane.id === targetTab) pane.classList.add('active');
-        else pane.classList.remove('active');
+        pane.classList.toggle('active', pane.id === targetTab);
       });
     });
   });
