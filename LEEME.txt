@@ -1,0 +1,30 @@
+SmartNav 3D - visor interactivo con desglose
+=============================================
+
+COMO PONERLO EN TU WEB
+1. Copia la carpeta "smartnav-3d" junto a tu index.html.
+2. En el <head> de tu pagina agrega:
+     <link rel="stylesheet" href="smartnav-3d/smartnav-3d.css">
+3. Donde quieras que aparezca el modelo pega:
+     <div data-smartnav></div>
+     <script src="smartnav-3d/three.min.js"></script>
+     <script src="smartnav-3d/smartnav-data.js"></script>
+     <script src="smartnav-3d/smartnav-3d.js"></script>
+
+Abri "ejemplo.html" para verlo funcionando (anda con doble clic, sin servidor).
+
+DOS MODOS
+  <div data-smartnav></div>            Se desglosa al hacer scroll (ocupa 4 pantallas de recorrido).
+  <div data-smartnav="slider"></div>   Se desglosa con un deslizador, sin scroll (ver ejemplo-deslizador.html).
+
+PERSONALIZAR
+- Colores y fondo: variables al principio de smartnav-3d.css (--snv-acento, --snv-panel, etc.).
+  La tipografia la toma de tu pagina.
+- Textos de las etapas y de cada componente: al principio de smartnav-3d.js (ETAPAS e INFO).
+- Largo del recorrido con scroll: ".snv--scroll{height: 420vh}" en el CSS.
+- Cuanto se separa cada pieza: tabla MOV en smartnav-3d.js.
+
+SI ALGO NO ANDA
+- En modo scroll el modelo tiene que quedar "pegado" mientras bajas. Si no se pega, algun contenedor
+  padre tiene "overflow: hidden/auto" o "transform": saca el visor de ese contenedor o usa el modo slider.
+- Si ya cargas three.js en tu pagina, no cargues three.min.js de nuevo (esta version es la r128).
