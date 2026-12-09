@@ -7,7 +7,7 @@
 
   /* ====================== TEXTOS (editables) ====================== */
   var ETAPAS = [
-    { t: 'SmartNav', p: 'Gafas que detectan obstáculos con ultrasonido y avisan con una vibración. Seguí bajando para desarmarlas y tocá cualquier pieza para ver qué hace.' },
+    { t: 'SmartNav', p: 'Gafas que detectan obstáculos con ultrasonido y avisan con una vibración. {accion} para desarmarlas y tocá cualquier pieza para ver qué hace.' },
     { t: 'Se abren las patillas', p: 'Cada patilla es una caja impresa en 3D con una tapa atornillada. Toda la electrónica va escondida adentro.' },
     { t: 'La electrónica', p: 'En una patilla están el ESP32, el motor vibrador y el botón táctil. En la otra, la batería con su cargador y el elevador de tensión.' },
     { t: 'El frente y el sensor', p: 'El sensor ultrasónico va embutido en el puente. Una tira de cobre grabada con láser lo conecta con las dos patillas, sin cables sueltos.' }
@@ -105,6 +105,7 @@
 
     /* ---------- estado ---------- */
     var p = 0, pObj = 0, sel = null, giroU = 0, altU = 0, ancho = 1, alto = 1, pend = false, etapaAct = -1;
+    var zoom = parseFloat(raiz.getAttribute('data-snv-zoom')) || 1;
     var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     function colocar() {
@@ -118,7 +119,7 @@
       var k = suave(p), angosto = ancho < 760;
       var th = 0.60 - 0.12 * k + giroU, ph = Math.max(0.15, Math.min(1.5, 1.20 - 0.38 * k + altU));
       var uw = (angosto ? ancho : Math.max(ancho - 380, ancho * 0.5)) / alto, uh = angosto ? 0.42 : 1;      /* zona libre de paneles */
-      var rad = 1.05 * Math.max((72 + 62 * k) / (0.287 * uh), (152 + 100 * k) / (0.287 * uw));
+      var rad = zoom * 1.05 * Math.max((72 + 62 * k) / (0.287 * uh), (152 + 100 * k) / (0.287 * uw));
       var tx = -62 + 14 * k, ty = -22 * k, tz = 2;
       cam.position.set(tx + rad * Math.sin(ph) * Math.cos(th), ty + rad * Math.sin(ph) * Math.sin(th), tz + rad * Math.cos(ph));
       cam.lookAt(tx, ty, tz);
@@ -140,7 +141,7 @@
       var n = p < 0.06 ? 0 : p < 0.36 ? 1 : p < 0.66 ? 2 : 3;
       if (n === etapaAct) return; etapaAct = n;
       var pasos = ''; for (var i = 0; i < ETAPAS.length; i++) pasos += '<i' + (i <= n ? ' class="on"' : '') + '></i>';
-      cajaEtapa.innerHTML = '<small>' + (n ? 'Paso ' + n + ' de ' + (ETAPAS.length - 1) : 'Proyecto') + '</small><h3>' + ETAPAS[n].t + '</h3><p>' + ETAPAS[n].p + '</p><div class="snv-pasos">' + pasos + '</div>';
+      cajaEtapa.innerHTML = '<small>' + (n ? 'Paso ' + n + ' de ' + (ETAPAS.length - 1) : 'Proyecto') + '</small><h3>' + ETAPAS[n].t + '</h3><p>' + ETAPAS[n].p.replace('{accion}', conScroll ? 'Seguí bajando' : 'Mové el deslizador') + '</p><div class="snv-pasos">' + pasos + '</div>';
     }
     function materiales() {
       var rayosX = sel && !CARCASA[sel] && p < 0.5;

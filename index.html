@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
+  <link rel="stylesheet" href="smartnav-3d/smartnav-3d.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -310,152 +311,54 @@
          ====================================================================== -->
     <section class="slide-scene active" id="scene-hero">
       <div class="scene-inner">
-        <div class="hero-layout-grid">
-          <!-- Left Column: Editorial & CTA -->
-          <div class="hero-content">
-            <div class="kicker-pill">
-              <span class="status-dot-pulse"></span>
-              <span>AUTONOMÍA SENSORIAL · INGENIERÍA BIOMÉDICA</span>
+        <div class="hero-3d-layout">
+          <!-- Encabezado editorial compacto -->
+          <div class="hero-3d-head">
+            <div class="hero-content">
+              <div class="kicker-pill">
+                <span class="status-dot-pulse"></span>
+                <span>AUTONOMÍA SENSORIAL · INGENIERÍA BIOMÉDICA</span>
+              </div>
+              <h1 class="heading-display">
+                La visión no termina en los ojos. Comienza con la <span class="text-vibrant">anticipación.</span>
+              </h1>
+              <p class="lead-editorial">
+                Un sensor ultrasónico detecta el obstáculo y una vibración en la patilla te avisa. Desarmá las gafas con el deslizador y tocá cada pieza para ver qué hace.
+              </p>
             </div>
-
-            <h1 class="heading-display">
-              La visión no termina en los ojos. Comienza con la <span class="text-vibrant">anticipación.</span>
-            </h1>
-
-            <p class="lead-editorial">
-              SmartNav redefine la movilidad de personas con discapacidad visual. Sensores ultrasónicos de rango milimétrico traducidos instantáneamente en pulsos hápticos en las patillas: imperceptibles para otros, revolucionarios para ti. Sin bloquear tu audición, sin depender de pantallas.
-            </p>
-
-            <div class="hero-actions">
-              <a href="#scene-engineering" class="btn-primary">
-                <span>Explorar Tecnología</span>
-                <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-              </a>
-              <a href="#scene-simulator" class="btn-secondary">
-                <span>Ver Simulador Háptico</span>
-              </a>
-            </div>
-
-            <div class="hero-stats-band">
-              <div class="stat-item">
-                <span class="stat-value">38<span class="stat-accent">g</span></span>
-                <span class="stat-caption">Chasis Titanio</span>
+            <div class="hero-3d-side">
+              <div class="hero-actions">
+                <a href="#scene-engineering" class="btn-primary">
+                  <span>Explorar Tecnología</span>
+                  <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </a>
+                <a href="#scene-simulator" class="btn-secondary">
+                  <span>Ver Simulador Háptico</span>
+                </a>
               </div>
-              <div class="stat-item">
-                <span class="stat-value">120<span class="stat-accent">°</span></span>
-                <span class="stat-caption">Cobertura Acústica</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-value">&lt;5<span class="stat-accent">ms</span></span>
-                <span class="stat-caption">Latencia Refleja</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-value">3.5<span class="stat-accent">m</span></span>
-                <span class="stat-caption">Rango Radar</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Column: Live System Telemetry Widget (Relleno y Optimización de Espacio) -->
-          <div class="hero-telemetry-col">
-            <div class="hero-telemetry-widget" id="hero-telemetry-widget">
-              <!-- Telemetry Header -->
-              <div class="telemetry-widget-header">
-                <div class="telemetry-chip-live">
-                  <span class="telemetry-live-dot"></span>
-                  <span class="telemetry-chip-title">TELEMETRÍA EN VIVO · SISTEMA v1.0</span>
+              <div class="hero-stats-band">
+                <div class="stat-item">
+                  <span class="stat-value">38<span class="stat-accent">g</span></span>
+                  <span class="stat-caption">Chasis Titanio</span>
                 </div>
-                <div class="telemetry-status-badge">
-                  <span>40 kHz ACTIVO</span>
+                <div class="stat-item">
+                  <span class="stat-value">120<span class="stat-accent">°</span></span>
+                  <span class="stat-caption">Cobertura Acústica</span>
                 </div>
-              </div>
-
-              <!-- Micro Radar Sonar Stage -->
-              <div class="telemetry-radar-stage">
-                <div class="radar-ping-ring ring-1"></div>
-                <div class="radar-ping-ring ring-2"></div>
-                <div class="radar-ping-ring ring-3"></div>
-                <div class="radar-sweep-needle"></div>
-                <div class="radar-echo-blip blip-1" title="Obstáculo detectado a 2.4m"></div>
-                <div class="radar-echo-blip blip-2" title="Obstáculo detectado a 3.2m"></div>
-                <div class="radar-specs-overlay">
-                  <span class="radar-range-pill">RANGO MÁX 3.5m</span>
-                  <span class="radar-fov-pill">CAMPO 120°</span>
+                <div class="stat-item">
+                  <span class="stat-value">&lt;5<span class="stat-accent">ms</span></span>
+                  <span class="stat-caption">Latencia Refleja</span>
                 </div>
-              </div>
-
-              <!-- Telemetry Metrics Grid -->
-              <div class="telemetry-cards-row">
-                <!-- Battery Card -->
-                <div class="telemetry-mini-card">
-                  <div class="tcard-head">
-                    <span class="tcard-title">BATERÍA DUAL</span>
-                    <span class="tcard-pill-sage" id="telemetry-bat-pct">94%</span>
-                  </div>
-                  <div class="tcard-progress-track">
-                    <div class="tcard-progress-bar" id="telemetry-bat-bar" style="width: 94%;"></div>
-                  </div>
-                  <div class="tcard-meta-line">
-                    <span>14.2h estimadas</span>
-                    <span class="tcard-highlight">L: 94% · R: 95%</span>
-                  </div>
+                <div class="stat-item">
+                  <span class="stat-value">3.5<span class="stat-accent">m</span></span>
+                  <span class="stat-caption">Rango Radar</span>
                 </div>
-
-                <!-- Latency Card -->
-                <div class="telemetry-mini-card">
-                  <div class="tcard-head">
-                    <span class="tcard-title">LATENCIA REFLEJA</span>
-                    <span class="tcard-pill-terracotta" id="telemetry-lat-val">3.4 ms</span>
-                  </div>
-                  <div class="tcard-sparkline" id="telemetry-sparkline">
-                    <span class="spark-bar" style="height: 48%;"></span>
-                    <span class="spark-bar" style="height: 74%;"></span>
-                    <span class="spark-bar" style="height: 52%;"></span>
-                    <span class="spark-bar" style="height: 88%;"></span>
-                    <span class="spark-bar active" style="height: 64%;"></span>
-                    <span class="spark-bar" style="height: 78%;"></span>
-                  </div>
-                  <div class="tcard-meta-line">
-                    <span>NPU Biomédica</span>
-                    <span class="tcard-green">&lt;5ms Tiempo Real</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Sensor Submodules Strip -->
-              <div class="telemetry-sensors-panel">
-                <div class="tcard-head" style="margin-bottom: 8px;">
-                  <span class="tcard-title">ESTADO DE SENSORES Y ACTUADORES</span>
-                  <span class="tcard-online-pill">SINCRONIZADO</span>
-                </div>
-                <div class="telemetry-sensors-grid">
-                  <div class="sensor-pill-status active">
-                    <span class="sensor-indicator-dot"></span>
-                    <div class="sensor-pill-info">
-                      <span class="sensor-pill-name">Transductores Ultrasónicos Duales</span>
-                      <span class="sensor-pill-desc">40kHz · Detección de altura y perímetro</span>
-                    </div>
-                  </div>
-                  <div class="sensor-pill-status active">
-                    <span class="sensor-indicator-dot"></span>
-                    <div class="sensor-pill-info">
-                      <span class="sensor-pill-name">Actuadores Hápticos LRA (Sienes L/R)</span>
-                      <span class="sensor-pill-desc">170Hz · Resonancia táctil bilateral</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Widget Footer -->
-              <div class="telemetry-widget-footer">
-                <span class="telemetry-dock-tag">
-                  <span class="status-dot-pulse"></span>
-                  <span>CALIBRACIÓN DINÁMICA CONTINUA</span>
-                </span>
-                <span class="telemetry-dock-code">ISO 13485 CERT</span>
               </div>
             </div>
           </div>
+
+          <!-- Visor 3D interactivo con desglose (smartnav-3d) -->
+          <div class="hero-3d-stage" id="hero-3d" data-smartnav="slider" data-snv-zoom="1.35"></div>
         </div>
 
         <!-- Ambient Rotating Radar -->
@@ -985,6 +888,8 @@
   <!-- External Animation & 3D Libraries: GSAP + Three.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="smartnav-3d/smartnav-data.js"></script>
+  <script src="smartnav-3d/smartnav-3d.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

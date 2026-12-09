@@ -2241,3 +2241,119 @@ html, body {
     grid-template-columns: 1fr;
   }
 }
+
+/* --------------------------------------------------------------------------
+   15. Hero con visor 3D (smartnav-3d en modo deslizador)
+   -------------------------------------------------------------------------- */
+.hero-3d-layout {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hero-3d-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: end;
+  flex: none;
+}
+
+.hero-3d-head .heading-display {
+  font-size: clamp(2rem, 3.4vw, 3.3rem);
+  margin-bottom: 12px;
+}
+
+.hero-3d-head .kicker-pill { margin-bottom: 14px; }
+
+.hero-3d-head .lead-editorial {
+  font-size: clamp(0.98rem, 1.1vw, 1.08rem);
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+
+.hero-3d-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.hero-3d-side .hero-stats-band {
+  margin-top: 0;
+  padding-top: 16px;
+  gap: 24px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+}
+
+.hero-3d-side .stat-caption { font-size: 0.68rem; }
+
+.hero-3d-side .stat-value { font-size: 1.5rem; }
+
+/* Escenario del visor: ocupa el resto de la pantalla */
+.hero-3d-stage.snv--slider {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  border-radius: 28px;
+  border: 1px solid var(--border-subtle);
+  background: radial-gradient(ellipse at 40% 55%, #FFFFFF 0%, var(--bg-surface) 70%);
+  overflow: hidden;
+}
+
+/* Paleta Navy & Beige para el visor */
+.hero-3d-stage.snv {
+  --snv-panel: rgba(255, 255, 255, 0.94);
+  --snv-texto: var(--text-primary);
+  --snv-suave: var(--text-muted);
+  --snv-acento: var(--caviar-black);
+  --snv-borde: var(--border-card);
+  font-family: var(--font-body);
+}
+
+.hero-3d-stage .snv-caja {
+  border-radius: 18px;
+  box-shadow: 0 10px 30px -12px rgba(33, 40, 66, 0.18);
+  backdrop-filter: blur(10px);
+}
+
+.hero-3d-stage .snv-etapa h3,
+.hero-3d-stage .snv-panel header,
+.hero-3d-stage .snv-ficha h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.hero-3d-stage .snv-item:hover,
+.hero-3d-stage .snv-item:focus-visible { background: var(--accent-coral-soft); }
+
+.hero-3d-stage .snv-marca.sel { background: var(--accent-coral); }
+.hero-3d-stage .snv-ficha .snv-tipo { color: var(--accent-coral); }
+.hero-3d-stage .snv-btn:hover { border-color: var(--accent-coral); color: var(--accent-coral); }
+.hero-3d-stage .snv-desliza input { accent-color: var(--accent-coral); }
+
+@media (max-width: 1200px) {
+  .hero-3d-head { grid-template-columns: 1fr; gap: 18px; align-items: start; }
+}
+
+/* Pantallas bajas: se resigna el texto secundario para dejar lugar al modelo */
+@media (max-height: 820px) and (min-width: 861px) {
+  .hero-3d-head .lead-editorial,
+  .hero-3d-side .hero-stats-band { display: none; }
+}
+
+@media (max-width: 860px) {
+  .hero-3d-layout { height: auto; }
+  .hero-3d-stage.snv--slider { flex: none; height: 78vh; min-height: 520px; }
+}
+
+.hero-3d-side .hero-actions { gap: 12px; }
+.hero-3d-side .btn-primary,
+.hero-3d-side .btn-secondary { padding: 14px 24px; font-size: 0.92rem; }

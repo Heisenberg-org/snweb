@@ -158,7 +158,7 @@ function initEyeIntroAnimation() {
 function triggerHeroReveal() {
   const hero = document.getElementById('scene-hero');
   if (!hero || typeof gsap === 'undefined') return;
-  gsap.fromTo(hero.querySelectorAll('.kicker-pill, .heading-display, .lead-editorial, .hero-actions, .stat-item, .hero-telemetry-widget'), 
+  gsap.fromTo(hero.querySelectorAll('.kicker-pill, .heading-display, .lead-editorial, .hero-actions, .stat-item, .hero-3d-stage'), 
     { opacity: 0, y: 35 },
     { opacity: 1, y: 0, stagger: 0.08, duration: 1.0, ease: 'power3.out' }
   );
@@ -671,6 +671,8 @@ function initContextualDeck() {
   let wheelCooldown = false;
   window.addEventListener('wheel', (e) => {
     if (window.innerWidth <= 860) return;
+    const snvScroll = e.target.closest && e.target.closest('.snv-cuerpo');
+    if (snvScroll && snvScroll.scrollHeight > snvScroll.clientHeight) return;
     e.preventDefault();
     if (wheelCooldown || isTransitioning) return;
     if (Math.abs(e.deltaY) < 25) return;
@@ -688,6 +690,7 @@ function initContextualDeck() {
   // Keyboard Navigation
   window.addEventListener('keydown', (e) => {
     if (isTransitioning) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, .snv')) return;
     if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
       e.preventDefault();
       if (currentSlideIndex < totalScenes - 1) window.goToSlide(currentSlideIndex + 1);
@@ -700,11 +703,13 @@ function initContextualDeck() {
   // Touch Swipe
   let touchStartY = 0;
   window.addEventListener('touchstart', (e) => {
+    touchStartY = null;
+    if (e.target.closest && e.target.closest('.snv')) return; // arrastrar el modelo 3D no cambia de escena
     if (e.touches.length === 1) touchStartY = e.touches[0].clientY;
   }, { passive: true });
 
   window.addEventListener('touchend', (e) => {
-    if (window.innerWidth <= 860 || isTransitioning) return;
+    if (window.innerWidth <= 860 || isTransitioning || touchStartY === null) return;
     const diff = touchStartY - e.changedTouches[0].clientY;
     if (Math.abs(diff) > 50) {
       if (diff > 0 && currentSlideIndex < totalScenes - 1) {
